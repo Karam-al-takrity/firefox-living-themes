@@ -64,6 +64,24 @@
   --sidebar-text-color:                   var(--meridian-text) !important;
 }
 
+/* Firefox 162 renamed these. The names above are what earlier versions read. */
+:root {
+  --toolbar-field-background-color-focus: var(--toolbar-field-focus-background-color) !important;
+  --toolbar-field-text-color:             var(--toolbar-field-color) !important;
+  --toolbar-field-text-color-focus:       var(--toolbar-field-focus-color) !important;
+  --toolbar-field-border-color-focus:     var(--toolbar-field-focus-border-color) !important;
+  --urlbarview-background-color-selected: var(--urlbarView-highlight-background) !important;
+  --urlbarview-text-color-selected:       var(--urlbarView-highlight-color) !important;
+  --urlbarview-background-color-hover:    color-mix(in srgb, var(--urlbarView-highlight-background) 55%, transparent) !important;
+  --urlbarview-text-color-hover:          var(--urlbarView-highlight-color) !important;
+  --urlbarview-text-color-action:         color-mix(in srgb, var(--toolbar-field-focus-color) 75%, transparent) !important;
+}
+#urlbar { --link-color: var(--meridian-brass) !important; }
+menupopup, panel:not(.autoscroller, #DateTimePickerPanel, #confirmation-hint, #ctrlTab-panel, #selection-callout-panel, #UITourHighlightContainer) {
+  --panel-background-color: var(--arrowpanel-background) !important;
+  --panel-text-color: var(--arrowpanel-color) !important;
+}
+
 /* private windows: brass turns to cold steel */
 :root[privatebrowsingmode="temporary"] {
   --meridian-brass: #8fb4c9;
@@ -186,7 +204,7 @@
 .tabbrowser-tab[muted] .tab-stack::after { transform: rotate(-55deg); opacity: .5; }
 @keyframes meridian-needle { from { transform: rotate(-35deg); } to { transform: rotate(35deg); } }
 
-.tab-close-button { border-radius: 50% !important; transition: transform .35s var(--meridian-pop), background-color .2s !important; }
+.tab-close-button { color: var(--meridian-text) !important; fill: var(--meridian-text) !important; border-radius: 50% !important; transition: transform .35s var(--meridian-pop), background-color .2s !important; }
 .tabbrowser-tab:not([pinned], [selected], :hover) .tab-close-button { opacity: 0 !important; }
 .tab-close-button:hover { transform: rotate(90deg); background-color: var(--meridian-ruby) !important; fill: #fff !important; }
 :is(#tabs-newtab-button, #new-tab-button) > .toolbarbutton-icon { transition: transform .5s var(--meridian-soft) !important; }
@@ -232,6 +250,9 @@
   border-color: var(--meridian-brass) !important;
   box-shadow: 0 0 0 3px var(--meridian-night), 0 0 0 4px color-mix(in srgb, var(--meridian-brass) 40%, transparent) !important;
 }
+/* Firefox 162 leaves these black unless they are named */
+#urlbar, :is(#urlbar-input, .urlbar-input), #identity-icon-label { color: var(--meridian-text) !important; }
+#urlbar :where(.urlbar-icon, .identity-box-button, #tracking-protection-icon-container, #trust-icon-container, .searchmode-switcher) { color: var(--meridian-text) !important; fill: var(--meridian-text) !important; }
 :is(#urlbar-input, .urlbar-input) { caret-color: var(--meridian-gold); }
 :is(#urlbar-input, .urlbar-input)::placeholder { color: var(--meridian-muted) !important; font-family: var(--meridian-serif); font-style: italic; }
 #urlbar ::selection { background-color: color-mix(in srgb, var(--meridian-brass) 40%, transparent) !important; }
@@ -243,7 +264,8 @@
 /* ==========================================================
    BOOKMARKS
    ========================================================== */
-#PersonalToolbar { padding-block: 1px 3px !important; font-family: var(--meridian-serif) !important; }
+#PersonalToolbar { padding-block: 1px 3px !important; font-family: var(--meridian-serif) !important; color: var(--meridian-muted) !important; }
+#personal-toolbar-empty-description .text-link { color: var(--meridian-brass) !important; }
 #PlacesToolbarItems > .bookmark-item {
   border-radius: 3px !important;
   background: transparent !important;

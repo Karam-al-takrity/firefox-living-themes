@@ -64,6 +64,24 @@
   --sidebar-text-color:                   var(--manga-ink) !important;
 }
 
+/* Firefox 162 renamed these. The names above are what earlier versions read. */
+:root {
+  --toolbar-field-background-color-focus: var(--toolbar-field-focus-background-color) !important;
+  --toolbar-field-text-color:             var(--toolbar-field-color) !important;
+  --toolbar-field-text-color-focus:       var(--toolbar-field-focus-color) !important;
+  --toolbar-field-border-color-focus:     var(--toolbar-field-focus-border-color) !important;
+  --urlbarview-background-color-selected: var(--urlbarView-highlight-background) !important;
+  --urlbarview-text-color-selected:       var(--urlbarView-highlight-color) !important;
+  --urlbarview-background-color-hover:    color-mix(in srgb, var(--urlbarView-highlight-background) 55%, transparent) !important;
+  --urlbarview-text-color-hover:          var(--urlbarView-highlight-color) !important;
+  --urlbarview-text-color-action:         color-mix(in srgb, var(--toolbar-field-focus-color) 75%, transparent) !important;
+}
+#urlbar { --link-color: #ff6b7c !important; }
+menupopup, panel:not(.autoscroller, #DateTimePickerPanel, #confirmation-hint, #ctrlTab-panel, #selection-callout-panel, #UITourHighlightContainer) {
+  --panel-background-color: var(--arrowpanel-background) !important;
+  --panel-text-color: var(--arrowpanel-color) !important;
+}
+
 /* ---------- private windows: the paper turns blood-dark ---------- */
 :root[privatebrowsingmode="temporary"] {
   --manga-paper:  #1a090c;
@@ -182,7 +200,7 @@
 /* Firefox 162 leaves these black on their own */
 .tab-close-button, .titlebar-button { color: var(--manga-ink) !important; fill: currentColor !important; }
 #urlbar, :is(#urlbar-input, .urlbar-input) { color: var(--manga-ink) !important; }
-#urlbar :is(.urlbar-icon, .identity-box-button, #tracking-protection-icon-container, #trust-icon-container, .searchmode-switcher) { color: var(--manga-ink) !important; fill: var(--manga-ink) !important; }
+#urlbar :where(.urlbar-icon, .identity-box-button, #tracking-protection-icon-container, #trust-icon-container, .searchmode-switcher) { color: var(--manga-ink) !important; fill: var(--manga-ink) !important; }
 #PlacesToolbarItems > .bookmark-item { color: var(--manga-ink) !important; }
 #personal-toolbar-empty-description .text-link { color: #ff6b7c !important; }
 

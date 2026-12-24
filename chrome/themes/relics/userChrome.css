@@ -62,6 +62,24 @@
   --sidebar-text-color:                   var(--relics-paper) !important;
 }
 
+/* Firefox 162 renamed these. The names above are what earlier versions read. */
+:root {
+  --toolbar-field-background-color-focus: var(--toolbar-field-focus-background-color) !important;
+  --toolbar-field-text-color:             var(--toolbar-field-color) !important;
+  --toolbar-field-text-color-focus:       var(--toolbar-field-focus-color) !important;
+  --toolbar-field-border-color-focus:     var(--toolbar-field-focus-border-color) !important;
+  --urlbarview-background-color-selected: var(--urlbarView-highlight-background) !important;
+  --urlbarview-text-color-selected:       var(--urlbarView-highlight-color) !important;
+  --urlbarview-background-color-hover:    color-mix(in srgb, var(--urlbarView-highlight-background) 55%, transparent) !important;
+  --urlbarview-text-color-hover:          var(--urlbarView-highlight-color) !important;
+  --urlbarview-text-color-action:         color-mix(in srgb, var(--toolbar-field-focus-color) 75%, transparent) !important;
+}
+#urlbar { --link-color: var(--relics-lantern) !important; }
+menupopup, panel:not(.autoscroller, #DateTimePickerPanel, #confirmation-hint, #ctrlTab-panel, #selection-callout-panel, #UITourHighlightContainer) {
+  --panel-background-color: var(--arrowpanel-background) !important;
+  --panel-text-color: var(--arrowpanel-color) !important;
+}
+
 /* private windows: blood moon - the lantern light turns red */
 :root[privatebrowsingmode="temporary"] {
   --relics-ink: #120607;
@@ -222,7 +240,7 @@
 }
 #urlbar { color: var(--relics-paper) !important; }
 :is(#urlbar-input, .urlbar-input) { color: var(--relics-paper) !important; caret-color: var(--relics-red); }
-#urlbar :is(.urlbar-icon, .identity-box-button, #tracking-protection-icon-container, #trust-icon-container) { color: var(--relics-oak) !important; fill: var(--relics-oak) !important; }
+#urlbar :where(.urlbar-icon, .identity-box-button, #tracking-protection-icon-container, #trust-icon-container) { color: var(--relics-oak) !important; fill: var(--relics-oak) !important; }
 :is(#urlbar-input, .urlbar-input)::placeholder { color: var(--relics-muted) !important; }
 #urlbar ::selection { background-color: color-mix(in srgb, var(--relics-red) 60%, transparent) !important; }
 .urlbarView-row { border-radius: 7px !important; }

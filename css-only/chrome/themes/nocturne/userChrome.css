@@ -68,6 +68,24 @@
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif !important;
 }
 
+/* Firefox 162 renamed these. The names above are what earlier versions read. */
+:root {
+  --toolbar-field-background-color-focus: var(--toolbar-field-focus-background-color) !important;
+  --toolbar-field-text-color:             var(--toolbar-field-color) !important;
+  --toolbar-field-text-color-focus:       var(--toolbar-field-focus-color) !important;
+  --toolbar-field-border-color-focus:     var(--toolbar-field-focus-border-color) !important;
+  --urlbarview-background-color-selected: var(--urlbarView-highlight-background) !important;
+  --urlbarview-text-color-selected:       var(--urlbarView-highlight-color) !important;
+  --urlbarview-background-color-hover:    color-mix(in srgb, var(--urlbarView-highlight-background) 55%, transparent) !important;
+  --urlbarview-text-color-hover:          var(--urlbarView-highlight-color) !important;
+  --urlbarview-text-color-action:         color-mix(in srgb, var(--toolbar-field-focus-color) 75%, transparent) !important;
+}
+#urlbar { --link-color: var(--nc-main) !important; }
+menupopup, panel:not(.autoscroller, #DateTimePickerPanel, #confirmation-hint, #ctrlTab-panel, #selection-callout-panel, #UITourHighlightContainer) {
+  --panel-background-color: var(--arrowpanel-background) !important;
+  --panel-text-color: var(--arrowpanel-color) !important;
+}
+
 /* ==========================================================
    1. THE AURORA — one living background behind everything
    ========================================================== */
@@ -190,7 +208,7 @@ body { background: transparent !important; color: var(--nc-text) !important; }
 .titlebar-button, #nav-bar .toolbarbutton-1:not(#PanelUI-menu-button), #TabsToolbar .toolbarbutton-1 { color: var(--nc-text) !important; fill: var(--nc-text) !important; }
 .tab-close-button { color: var(--nc-text) !important; fill: currentColor !important; }
 #urlbar, :is(#urlbar-input, .urlbar-input) { color: var(--nc-text) !important; }
-#urlbar :is(.urlbar-icon, .identity-box-button, #tracking-protection-icon-container, #trust-icon-container, .searchmode-switcher) { color: var(--nc-text) !important; fill: var(--nc-text) !important; }
+#urlbar :where(.urlbar-icon, .identity-box-button, #tracking-protection-icon-container, #trust-icon-container, .searchmode-switcher) { color: var(--nc-text) !important; fill: var(--nc-text) !important; }
 #PersonalToolbar { color: var(--nc-text) !important; }
 #personal-toolbar-empty-description .text-link { color: var(--nc-main) !important; }
 

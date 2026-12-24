@@ -63,6 +63,24 @@
   --sidebar-text-color:                   var(--ame-text) !important;
 }
 
+/* Firefox 162 renamed these. The names above are what earlier versions read. */
+:root {
+  --toolbar-field-background-color-focus: var(--toolbar-field-focus-background-color) !important;
+  --toolbar-field-text-color:             var(--toolbar-field-color) !important;
+  --toolbar-field-text-color-focus:       var(--toolbar-field-focus-color) !important;
+  --toolbar-field-border-color-focus:     var(--toolbar-field-focus-border-color) !important;
+  --urlbarview-background-color-selected: var(--urlbarView-highlight-background) !important;
+  --urlbarview-text-color-selected:       var(--urlbarView-highlight-color) !important;
+  --urlbarview-background-color-hover:    color-mix(in srgb, var(--urlbarView-highlight-background) 55%, transparent) !important;
+  --urlbarview-text-color-hover:          var(--urlbarView-highlight-color) !important;
+  --urlbarview-text-color-action:         color-mix(in srgb, var(--toolbar-field-focus-color) 75%, transparent) !important;
+}
+#urlbar { --link-color: var(--ame-cyan) !important; }
+menupopup, panel:not(.autoscroller, #DateTimePickerPanel, #confirmation-hint, #ctrlTab-panel, #selection-callout-panel, #UITourHighlightContainer) {
+  --panel-background-color: var(--arrowpanel-background) !important;
+  --panel-text-color: var(--arrowpanel-color) !important;
+}
+
 /* private windows: midnight fog - the neon turns violet and lilac */
 :root[privatebrowsingmode="temporary"] {
   --ame-night: #0e0a17;
@@ -219,7 +237,7 @@
 }
 #urlbar { color: var(--ame-text) !important; }
 :is(#urlbar-input, .urlbar-input) { color: var(--ame-text) !important; caret-color: var(--ame-pink); }
-#urlbar :is(.urlbar-icon, .identity-box-button, #tracking-protection-icon-container, #trust-icon-container) { color: var(--ame-fog) !important; fill: var(--ame-fog) !important; }
+#urlbar :where(.urlbar-icon, .identity-box-button, #tracking-protection-icon-container, #trust-icon-container) { color: var(--ame-fog) !important; fill: var(--ame-fog) !important; }
 :is(#urlbar-input, .urlbar-input)::placeholder { color: var(--ame-muted) !important; }
 #urlbar ::selection { background-color: color-mix(in srgb, var(--ame-pink) 60%, transparent) !important; }
 .urlbarView-row { border-radius: 7px !important; }

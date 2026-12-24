@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Runs the Ame window outside Firefox, for tuning. ?at=2026-06-21T12:00 sets the clock, ?run=3 advances that many seconds and stops,
+     &wipe draws a hand across the glass, &bolt a flash, &bare leaves out time and date (assets/still.webp is made that way). -->
+<meta charset="utf-8">
+<title>Ame preview</title>
+<style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden; } #w { position: absolute; inset: 0; }</style>
+<div id="w"></div>
+<script src="../chrome/themes/ame/assets/rain.js"></script>
+<script>
+  const ame = createAme(document.getElementById("w")), qs = new URLSearchParams(location.search), at = qs.get("at");
+  const start = at ? new Date(at).getTime() : Date.now();
+  let last = null;
+  addEventListener("mousemove", e => { if (last) ame.wipe(...last, e.clientX, e.clientY); last = [e.clientX, e.clientY]; });
+  addEventListener("mousedown", () => ame.strike());
+  ame.resize(innerWidth, innerHeight);
+  if (qs.has("run")) {
+    const n = qs.get("run") * 30;
+    for (let i = 0; i < n; i++) {
+      if (qs.has("wipe") && i > n - 40 && i < n - 6) { const k = (n - 6 - i) / 34, p = f => [innerWidth * (.12 + .3 * f), innerHeight * (.62 + .07 * Math.sin(f * 14))]; ame.wipe(...p(k), ...p(k - 1 / 34)); }
+      if (qs.has("bolt") && i === Math.floor(n) - 2) ame.strike();
+      ame.draw(1000 + i * 33.3, new Date(start + i * 33.3), qs.has("intro") ? +qs.get("intro") : 1, qs.has("bare"));
+    }
+  } else {
+    const t0 = performance.now();
+    (function frame(now) { ame.resize(innerWidth, innerHeight); ame.draw(now, at ? new Date(start + now - t0) : new Date(), Math.min(1, (now - t0) / 2500)); requestAnimationFrame(frame); })(t0);
+  }
+</script>

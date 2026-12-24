@@ -4,6 +4,7 @@
      ame.active    = true  -> ame
      manga.active  = true  -> manga
      meridian.active = true -> meridian
+     pelagia.active = true -> pelagia
      none of them          -> nocturne (the default)
    The switcher keeps exactly one <name>.active true. Keep the switcher line first:
    the theme loader looks at the first import to know what to run. */
@@ -12,4 +13,5 @@
 @import url("themes/ame/userChrome.css") -moz-pref("ame.active");
 @import url("themes/manga/userChrome.css") -moz-pref("manga.active");
 @import url("themes/meridian/userChrome.css") -moz-pref("meridian.active");
+@import url("themes/pelagia/userChrome.css") -moz-pref("pelagia.active");
 @import url("themes/nocturne/gate-chrome.css") not -moz-pref("relics.active");

@@ -1,4 +1,5 @@
 /* Nocturne is the default: it loads only while no other theme is on. Media queries
    can only test one pref per step here, so it's a chain: the top-level file checks
-   relics, this file checks ame, gate-chrome-2.css manga, gate-chrome-3.css meridian. */
+   relics, this file checks ame, gate-chrome-2.css manga, gate-chrome-3.css meridian,
+   gate-chrome-4.css pelagia. */
 @import url("gate-chrome-2.css") not -moz-pref("ame.active");

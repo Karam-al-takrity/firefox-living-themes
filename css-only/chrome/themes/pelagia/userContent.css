@@ -1,0 +1,68 @@
+/* ==========================================================
+   P E L A G I A  —  userContent.css
+   CSS-only edition: the new tab shows a still of the plate,
+   assets/still.webp (no movement, time, moon or tides).
+   ========================================================== */
+@-moz-document url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
+  :root {
+    --newtab-background-color: #05131f !important;
+    --newtab-background-color-secondary: #0a1f2e !important;
+    --newtab-text-primary-color: #f6e8e2 !important;
+    --in-content-page-background: #05131f !important;
+  }
+  html { background: #05131f url("assets/still.webp") center / cover no-repeat fixed !important; }
+  body { background: transparent !important; color: #f6e8e2 !important; }
+  .logo-and-wordmark-wrapper, .logo-and-wordmark { display: none !important; }
+}
+/* the private page's text would sit behind the plate. Search from the address bar. */
+@-moz-document url("about:privatebrowsing") {
+  body > * { visibility: hidden !important; }
+}
+
+/* ---------- can't connect: sonar, and nothing answering ---------- */
+@-moz-document url-prefix("about:neterror") {
+  :root {
+    --in-content-page-background: #05131f !important;
+    --in-content-page-color: #f6e8e2 !important;
+    --in-content-text-color: #f6e8e2 !important;
+    --in-content-deemphasized-text: #8fb0ae !important;
+    --in-content-link-color: #ffa4be !important;
+  }
+  body { background: #05131f !important; color: #f6e8e2 !important; }
+  body::before {
+    content: "";
+    display: block;
+    width: 170px;
+    height: 170px;
+    margin: 7vh auto 0;
+    border-radius: 50%;
+    border: 1px solid #a8d6ce;
+    background:
+      radial-gradient(circle, #ffa4be 0 3px, transparent 4px),
+      repeating-radial-gradient(circle, transparent 0 27px, rgb(168 214 206 / .4) 27px 28px),
+      conic-gradient(transparent 0 70%, rgb(255 164 190 / .38));
+    animation: pelagia-sonar 5s linear infinite;
+  }
+  @keyframes pelagia-sonar { to { transform: rotate(360deg); } }
+  body::after {
+    content: "Nothing down here answers. Press F5 to call again.";
+    display: block;
+    margin-top: 18px;
+    text-align: center;
+    font: italic 20px "Noto Serif Display", "Palatino Linotype", Georgia, serif;
+    color: #ffa4be;
+    order: -1;
+  }
+  .container { margin-top: 16px !important; }
+  .title { background-image: none !important; padding-inline-start: 0 !important; margin-inline-start: 0 !important; }
+  .title-text { color: #f6e8e2 !important; font: 300 26px "Noto Serif Display", "Palatino Linotype", Georgia, serif !important; }
+  button { border-radius: 99px !important; }
+  button.primary, #tryAgain { background: #ffa4be !important; color: #05131f !important; border: none !important; }
+  @media -moz-pref("pelagia.freeze") { body::before { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { body::before { animation: none !important; } }
+}
+
+/* ---------- web pages: sea-glass scrollbars ---------- */
+@-moz-document url-prefix("http://"), url-prefix("https://") {
+  :root { scrollbar-color: #4c7f7f transparent; }
+}

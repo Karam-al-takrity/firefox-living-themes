@@ -1,2 +1,2 @@
-/* Last link of the "no other theme is on" chain (see gate-chrome.css). */
-@import url("userContent.css") not -moz-pref("meridian.active");
+/* Next link of the "no other theme is on" chain (see gate-chrome.css). */
+@import url("gate-content-4.css") not -moz-pref("meridian.active");

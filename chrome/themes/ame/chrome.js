@@ -2,13 +2,18 @@
    AME (rain) - chrome.js
    Run in every browser window by theme-loader.cfg (Firefox autoconfig).
 
+   Shows the wet window (assets/rain.js) over the new tab page. It lives
+   inside the page area only, never takes clicks and never covers the
+   toolbars, and it runs only while a new tab shows in the focused window.
+   Moving the pointer wipes the glass; a press brings lightning.
+
    "Rain radio": lo-fi night music that plays only while a new tab is
    showing in the focused window. No audio files - all synthesised live:
      - soft electric-piano chords: Dm9 - Gm9 - C13 - Fmaj9, slowly strummed
      - a warm sine bass under each chord
      - now and then a single high note from F major pentatonic
      - steady rain, drops tapping the glass, a faint record crackle
-     - distant thunder about once a minute
+     - thunder, a moment after each flash of lightning
    A small music button sits at the right end of the tab strip:
      click = music on/off, mouse wheel = volume.
    Prefs (optional, created on first use):
@@ -22,7 +27,7 @@
   const prefs = Services.prefs;
   const PREF_ON = "ame.music";
   const PREF_VOL = "ame.music.volume";
-  const NEWTAB = /^about:(newtab|home)(?:[?#]|$)/;
+  const NEWTAB = /^about:(newtab|home|privatebrowsing)(?:[?#]|$)/;
 
   const PREF_ACTIVE = "ame.active";   // set by the theme switcher; true when there is no switcher
   const isActive = () => prefs.getBoolPref(PREF_ACTIVE, true);
@@ -236,7 +241,80 @@
     s.connect(lp).connect(g);
     g.connect(master); g.connect(verb);
     s.start(t); s.stop(t + 7);
-    later(rand(50000, 110000), thunder);
+  }
+
+  /* ---------------------------- the window ---------------------------- */
+  const PREF_FREEZE = "ame.freeze", PREF_HIDE = "ame.newtab.scene.hidden";
+  const isFrozen = () => prefs.getBoolPref(PREF_FREEZE, false) || win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const showing = () => isActive() && !prefs.getBoolPref(PREF_HIDE, false) && win.windowState !== win.STATE_MINIMIZED && onNewTab();
+  const pane = doc.createElementNS("http://www.w3.org/1999/xhtml", "div");
+  pane.id = "ame-window";
+  pane.style.cssText = "position:absolute;inset:0;z-index:5;pointer-events:none;display:none;background:#0b0e17 center / cover no-repeat;";
+  const box = doc.getElementById("tabbrowser-tabbox");
+  if (box) box.append(pane);
+  let rain = null, failed = false, raf = 0, lastFrame = 0, stillTimer = 0, introAt = win.performance.now(), pace = 15, cost = 0;
+
+  function fail(e) {
+    // no WebGL here: a still picture of the same window
+    failed = true; rain = null; stopLoop();
+    pane.replaceChildren();
+    pane.style.backgroundImage = `url("${themeURL}assets/still.webp")`;
+    Components.utils.reportError("ame: " + e);
+  }
+  function ensureRain() {
+    if (rain || failed) return;
+    try {
+      const lib = {};
+      Services.scriptloader.loadSubScriptWithOptions(themeURL + "assets/rain.js", { target: lib, ignoreCache: true });
+      rain = lib.createAme(pane);
+      rain.onFlash = wait => { if (playing) later(wait * 1000, thunder); };
+      rain.canvas.addEventListener("webglcontextlost", () => fail("WebGL context lost"));
+    } catch (e) { fail(e); }
+  }
+  function paint(now, intro) {
+    const dpr = win.devicePixelRatio;
+    rain.resize(Math.max(2, Math.round(pane.clientWidth * dpr)), Math.max(2, Math.round(pane.clientHeight * dpr)));
+    rain.draw(now, new Date(), intro);
+  }
+  function frame(now) {
+    raf = 0;
+    if (!rain || !showing() || !active || isFrozen()) return;
+    raf = win.requestAnimationFrame(frame);
+    if (now - lastFrame < pace) return;      // high-refresh screens stay at 60 fps
+    lastFrame = now;
+    const before = win.performance.now();
+    paint(now, Math.min(1, (now - introAt) / 2500));
+    // slow machines get half the frames instead of a busy browser
+    cost += (win.performance.now() - before - cost) * 0.05;
+    if (cost > 13) pace = 31;
+  }
+  function startLoop() { if (!raf) raf = win.requestAnimationFrame(frame); }
+  function stopLoop() { if (raf) { win.cancelAnimationFrame(raf); raf = 0; } }
+  function updateWindow() {
+    const show = showing();
+    pane.style.display = show ? "block" : "none";
+    win.clearInterval(stillTimer);
+    if (!show) { stopLoop(); return; }
+    ensureRain();
+    if (!rain) return;
+    if (active && !isFrozen()) { startLoop(); return; }
+    // frozen or in the background: a still picture, kept to the right minute
+    stopLoop();
+    paint(win.performance.now(), 1);
+    stillTimer = win.setInterval(() => { if (rain) paint(win.performance.now(), 1); }, 30000);
+  }
+  // it only listens: every click still goes where it was going
+  let last = null;
+  if (box) {
+    const at = e => { const r = pane.getBoundingClientRect(), k = win.devicePixelRatio; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+    box.addEventListener("mousemove", e => {
+      if (!raf || !rain) { last = null; return; }
+      const p = at(e);
+      if (last && (p[0] !== last[0] || p[1] !== last[1])) rain.wipe(...last, ...p);
+      last = p;
+    }, { passive: true, capture: true });
+    box.addEventListener("mouseleave", () => { last = null; });
+    box.addEventListener("mousedown", e => { if (raf && rain && e.button === 0) rain.strike(); }, { passive: true, capture: true });
   }
 
   /* ----------------------------- control ----------------------------- */
@@ -263,7 +341,6 @@
     later(400, chord);
     later(900, drip);
     later(1200, crackle);
-    later(rand(15000, 30000), thunder);
   }
   function stop() {
     playing = false;
@@ -273,6 +350,7 @@
     stopTimer = win.setTimeout(() => { if (!playing && ac) ac.suspend(); }, 1500);
   }
   function update() {
+    updateWindow();
     const want = shouldPlay();
     if (want && !playing) start();
     else if (!want && playing) stop();
@@ -312,7 +390,11 @@
   /* ----------------------------- events ------------------------------ */
   const progress = {
     QueryInterface: ChromeUtils.generateQI(["nsIWebProgressListener", "nsISupportsWeakReference"]),
-    onLocationChange() { update(); },
+    onLocationChange(aWebProgress) {
+      if (aWebProgress && !aWebProgress.isTopLevel) return;
+      if (onNewTab()) introAt = win.performance.now();
+      update();
+    },
   };
   const prefObserver = { observe() { update(); } };
   win.gBrowser.tabContainer.addEventListener("TabSelect", update);
@@ -320,18 +402,21 @@
   win.addEventListener("activate", () => { active = true; update(); });
   win.addEventListener("deactivate", () => { active = false; update(); });
   win.addEventListener("sizemodechange", update);
-  prefs.addObserver(PREF_ON, prefObserver);
-  prefs.addObserver(PREF_ACTIVE, prefObserver);
+  win.addEventListener("resize", () => { if (rain && !raf && showing()) paint(win.performance.now(), 1); });
+  const WATCHED = [PREF_ON, PREF_VOL, PREF_ACTIVE, PREF_FREEZE, PREF_HIDE];
+  for (const p of WATCHED) prefs.addObserver(p, prefObserver);
   win.addEventListener("unload", () => {
-    prefs.removeObserver(PREF_ON, prefObserver);
-    prefs.removeObserver(PREF_ACTIVE, prefObserver);
+    for (const p of WATCHED) prefs.removeObserver(p, prefObserver);
     clearTimers();
+    win.clearInterval(stillTimer);
+    stopLoop();
+    if (rain) rain.dispose();
     if (ac) ac.close();
   }, { once: true });
 
   win.ameMusic = {
     get state() {
-      return { playing, on: isOn(), volume: Math.round(level() * 100), context: ac ? ac.state : "none", active, newtab: onNewTab() };
+      return { showing: showing(), rain: !!rain, failed, frozen: isFrozen(), running: !!raf, playing, on: isOn(), volume: Math.round(level() * 100), context: ac ? ac.state : "none", active, newtab: onNewTab() };
     },
   };
   update();

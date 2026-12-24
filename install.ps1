@@ -80,8 +80,8 @@ if ($CssOnly) {
   } else {
     $have = if (Test-Path $prefsJs) { Get-Content $prefsJs } else { @() }
     $add = @()
-    foreach ($name in "relics.active", "ame.active", "manga.active", "meridian.active",
-                      "nocturne.freeze", "relics.freeze", "ame.freeze", "manga.freeze", "meridian.freeze") {
+    foreach ($name in "relics.active", "ame.active", "manga.active", "meridian.active", "pelagia.active",
+                      "nocturne.freeze", "relics.freeze", "ame.freeze", "manga.freeze", "meridian.freeze", "pelagia.freeze") {
       if (-not ($have | Where-Object { $_ -like "user_pref(`"$name`",*" })) { $add += "user_pref(`"$name`", false);" }
     }
     if ($add.Count) {
@@ -94,7 +94,7 @@ if ($CssOnly) {
 Write-Host ""
 Write-Host "Done. Start Firefox: Nocturne is the default theme." -ForegroundColor Green
 if ($CssOnly) {
-  Write-Host "To switch themes: open about:config, search for ame.active, relics.active, manga.active or meridian.active," -ForegroundColor Green
+  Write-Host "To switch themes: open about:config, search for ame.active, relics.active, manga.active, meridian.active or pelagia.active," -ForegroundColor Green
   Write-Host "and keep ONE of them true (all false = Nocturne). README.md has the full steps." -ForegroundColor Green
 }
 $loader = "C:\Program Files\Mozilla Firefox\theme-loader.cfg"

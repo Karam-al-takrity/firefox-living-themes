@@ -184,6 +184,16 @@
   fill: var(--nc-main) !important;
 }
 
+/* Firefox 162 paints its own white body over the aurora, and leaves some text black */
+body { background: transparent !important; color: var(--nc-text) !important; }
+.tab-label { color: var(--nc-text) !important; }
+.titlebar-button, #nav-bar .toolbarbutton-1:not(#PanelUI-menu-button), #TabsToolbar .toolbarbutton-1 { color: var(--nc-text) !important; fill: var(--nc-text) !important; }
+.tab-close-button { color: var(--nc-text) !important; fill: currentColor !important; }
+#urlbar, :is(#urlbar-input, .urlbar-input) { color: var(--nc-text) !important; }
+#urlbar :is(.urlbar-icon, .identity-box-button, #tracking-protection-icon-container, #trust-icon-container, .searchmode-switcher) { color: var(--nc-text) !important; fill: var(--nc-text) !important; }
+#PersonalToolbar { color: var(--nc-text) !important; }
+#personal-toolbar-empty-description .text-link { color: var(--nc-main) !important; }
+
 /* close button: hidden until hover, spins into an ember circle */
 .tabbrowser-tab:not([pinned], [selected], :hover) .tab-close-button {
   opacity: 0 !important;
@@ -656,30 +666,6 @@ tooltip {
   cursor: url("ASSETS/cursor.svg") 0 0, default !important;
 }
 
-/* the pixel critter wanders across the bookmarks bar now and then, hopping as it goes */
-#PersonalToolbar { position: relative; }
-#PersonalToolbar::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 4px;
-  width: 25px;
-  height: 22px;
-  z-index: 5;
-  background: url("ASSETS/walker.svg") no-repeat;
-  pointer-events: none;
-  animation: nc-wander 80s linear infinite, nc-hops 2.6s ease-in-out infinite;
-}
-@keyframes nc-wander {
-  0%          { transform: translateX(-40px); opacity: 1; }
-  30%         { transform: translateX(100vw); opacity: 1; }
-  30.01%, 100% { transform: translateX(100vw); opacity: 0; }
-}
-@keyframes nc-hops {
-  0%, 60%, 100% { translate: 0 0; }
-  75%           { translate: 0 -9px; }
-}
-
 /* ---------- private windows: Cyber Noir, with a hazard stripe on top ---------- */
 :root[privatebrowsingmode="temporary"] {
   --nc-bg: #070707 !important; --nc-surface: #121212 !important; --nc-surface-2: #1c1c1c !important;
@@ -695,7 +681,6 @@ tooltip {
 
 /* frozen: the moving extras step aside */
 @media -moz-pref("nocturne.freeze") {
-  #PersonalToolbar::after,
   #tabbrowser-tabbox::before,
   .tabbrowser-tab .tab-content::after { display: none !important; }
 }

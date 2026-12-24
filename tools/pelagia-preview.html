@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Runs the Pelagia plate outside Firefox, for tuning. ?intro=.5 freezes the drawing-in, ?at=2026-06-21T12:00 sets the clock, ?run=3 advances that many seconds and stops, &bare leaves out the dials (assets/still.webp is made that way). -->
+<meta charset="utf-8">
+<title>Pelagia preview</title>
+<style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden; } canvas { width: 100%; height: 100%; display: block; }</style>
+<canvas id="c"></canvas>
+<script src="../chrome/themes/pelagia/assets/sea.js"></script>
+<script>
+  const canvas = document.getElementById("c"), sea = createPelagia(canvas);
+  const qs = new URLSearchParams(location.search);
+  const fixed = qs.has("intro") ? +qs.get("intro") : null, at = qs.get("at");
+  const date = () => at ? new Date(at) : new Date();
+  addEventListener("mousemove", e => sea.stir(e.clientX, e.clientY, e.movementX, e.movementY));
+  window.bench = (n = 120) => { const a = performance.now(); for (let i = 0; i < n; i++) sea.draw(a + i * 16.7, date(), 1); canvas.getContext("2d").getImageData(0, 0, 1, 1); return +((performance.now() - a) / n).toFixed(2); };
+  if (qs.has("run")) {
+    sea.resize(innerWidth, innerHeight);
+    for (let i = 0; i < qs.get("run") * 60; i++) sea.draw(1000 + i * 16.7, date(), fixed ?? 1, qs.has("bare"));
+    if (qs.has("bench")) { const ms = bench(); document.body.insertAdjacentHTML("beforeend", `<b style="position:fixed;top:0;left:0;color:#fff;font:40px monospace">${ms} ms</b>`); }
+  } else {
+    const t0 = performance.now();
+    (function frame(now) {
+      sea.resize(innerWidth, innerHeight);
+      sea.draw(now, date(), fixed ?? Math.min(1, (now - t0) / 3200));
+      requestAnimationFrame(frame);
+    })(t0);
+  }
+</script>

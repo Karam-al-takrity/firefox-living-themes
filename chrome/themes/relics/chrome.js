@@ -2,6 +2,15 @@
    RELICS - chrome.js
    Run in every browser window by theme-loader.cfg (Firefox autoconfig).
 
+   Shows the living room (assets/room.js) over the new tab page. It lives
+   inside the page area only, never takes clicks and never covers the
+   toolbars, and it runs only while a new tab shows in the focused window.
+     - rest the pointer on Red John -> he wakes and the lights go down
+     - brush the lantern            -> it swings and flares, the crow leaves
+     - press and hold               -> dark, only Red John is left
+   Prefs: relics.freeze                = true -> a still picture
+          relics.newtab.objects.hidden = true -> plain dark new tab
+
    "Night music": a quiet generative ambience that plays only while a new
    tab is showing in the focused window. Nothing is downloaded and there
    are no audio files - everything is synthesised live with Web Audio:
@@ -23,7 +32,7 @@
   const prefs = Services.prefs;
   const PREF_ON = "relics.music";
   const PREF_VOL = "relics.music.volume";
-  const NEWTAB = /^about:(newtab|home)(?:[?#]|$)/;
+  const NEWTAB = /^about:(newtab|home|privatebrowsing)(?:[?#]|$)/;
 
   const PREF_ACTIVE = "relics.active";   // set by the theme switcher; true when there is no switcher
   const isActive = () => prefs.getBoolPref(PREF_ACTIVE, true);
@@ -206,6 +215,79 @@
     later(rand(25000, 50000), bell);
   }
 
+  /* ---------------------------- the room ----------------------------- */
+  const PREF_FREEZE = "relics.freeze", PREF_HIDE = "relics.newtab.objects.hidden";
+  const isFrozen = () => prefs.getBoolPref(PREF_FREEZE, false) || win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const showing = () => isActive() && !prefs.getBoolPref(PREF_HIDE, false) && win.windowState !== win.STATE_MINIMIZED && onNewTab();
+  const pane = doc.createElementNS("http://www.w3.org/1999/xhtml", "div");
+  pane.id = "relics-room";
+  pane.style.cssText = "position:absolute;inset:0;z-index:5;pointer-events:none;display:none;background:#0b0605 center / cover no-repeat;";
+  const box = doc.getElementById("tabbrowser-tabbox");
+  if (box) box.append(pane);
+  let room3d = null, failed = false, raf = 0, lastFrame = 0, stillTimer = 0, pace = 15, cost = 0;
+
+  function fail(e) {
+    // no WebGL here: a still picture of the same room
+    failed = true; room3d = null; stopLoop();
+    pane.replaceChildren();
+    pane.style.backgroundImage = `url("${themeURL}assets/still.webp")`;
+    Components.utils.reportError("relics: " + e);
+  }
+  function ensureRoom() {
+    if (room3d || failed) return;
+    try {
+      const lib = {};
+      Services.scriptloader.loadSubScriptWithOptions(themeURL + "assets/room.js", { target: lib, ignoreCache: true });
+      room3d = lib.createRelics(pane, themeURL + "assets/");
+      room3d.loaded.then(updateRoom, fail);
+      room3d.canvas.addEventListener("webglcontextlost", () => fail("WebGL context lost"));
+    } catch (e) { fail(e); }
+  }
+  function paint(now, still) {
+    const dpr = win.devicePixelRatio;
+    room3d.resize(Math.max(2, Math.round(pane.clientWidth * dpr)), Math.max(2, Math.round(pane.clientHeight * dpr)));
+    room3d.draw(now, new Date(), still);
+  }
+  function frame(now) {
+    raf = 0;
+    if (!room3d || !showing() || !active || isFrozen()) return;
+    raf = win.requestAnimationFrame(frame);
+    if (now - lastFrame < pace) return;      // high-refresh screens stay at 60 fps
+    lastFrame = now;
+    const before = win.performance.now();
+    paint(now, false);
+    // slow machines get half the frames instead of a busy browser
+    cost += (win.performance.now() - before - cost) * 0.05;
+    if (cost > 13) pace = 31;
+  }
+  function startLoop() { if (!raf) raf = win.requestAnimationFrame(frame); }
+  function stopLoop() { if (raf) { win.cancelAnimationFrame(raf); raf = 0; } }
+  function updateRoom() {
+    const show = showing();
+    pane.style.display = show ? "block" : "none";
+    win.clearInterval(stillTimer);
+    if (!show) { stopLoop(); return; }
+    ensureRoom();
+    if (!room3d) return;
+    if (active && !isFrozen()) { startLoop(); return; }
+    // frozen or in the background: a still picture, kept to the right minute
+    stopLoop();
+    paint(win.performance.now(), true);
+    stillTimer = win.setInterval(() => { if (room3d) paint(win.performance.now(), true); }, 30000);
+  }
+  // it only listens: every click still goes where it was going
+  if (box) {
+    box.addEventListener("mousemove", e => {
+      if (!raf || !room3d) return;
+      const r = pane.getBoundingClientRect(), k = win.devicePixelRatio;
+      room3d.point((e.clientX - r.left) * k, (e.clientY - r.top) * k);
+    }, { passive: true, capture: true });
+    box.addEventListener("mouseleave", () => { if (room3d) { room3d.point(null); room3d.press(false); } });
+    box.addEventListener("mousedown", e => { if (raf && room3d && e.button === 0) room3d.press(true); }, { passive: true, capture: true });
+    win.addEventListener("mouseup", () => { if (room3d) room3d.press(false); }, { passive: true, capture: true });
+    win.addEventListener("deactivate", () => { if (room3d) { room3d.point(null); room3d.press(false); } });
+  }
+
   /* ----------------------------- control ----------------------------- */
   function onNewTab() {
     const uri = win.gBrowser.selectedBrowser && win.gBrowser.selectedBrowser.currentURI;
@@ -240,6 +322,7 @@
     stopTimer = win.setTimeout(() => { if (!playing && ac) ac.suspend(); }, 1500);
   }
   function update() {
+    updateRoom();
     const want = shouldPlay();
     if (want && !playing) start();
     else if (!want && playing) stop();
@@ -279,7 +362,11 @@
   /* ----------------------------- events ------------------------------ */
   const progress = {
     QueryInterface: ChromeUtils.generateQI(["nsIWebProgressListener", "nsISupportsWeakReference"]),
-    onLocationChange() { update(); },
+    onLocationChange(aWebProgress) {
+      if (aWebProgress && !aWebProgress.isTopLevel) return;
+      if (room3d && onNewTab()) room3d.light();
+      update();
+    },
   };
   const prefObserver = { observe() { update(); } };
 
@@ -288,18 +375,21 @@
   win.addEventListener("activate", () => { active = true; update(); });
   win.addEventListener("deactivate", () => { active = false; update(); });
   win.addEventListener("sizemodechange", update);
-  prefs.addObserver(PREF_ON, prefObserver);
-  prefs.addObserver(PREF_ACTIVE, prefObserver);
+  win.addEventListener("resize", () => { if (room3d && !raf && showing()) paint(win.performance.now(), true); });
+  const WATCHED = [PREF_ON, PREF_VOL, PREF_ACTIVE, PREF_FREEZE, PREF_HIDE];
+  for (const p of WATCHED) prefs.addObserver(p, prefObserver);
   win.addEventListener("unload", () => {
-    prefs.removeObserver(PREF_ON, prefObserver);
-    prefs.removeObserver(PREF_ACTIVE, prefObserver);
+    for (const p of WATCHED) prefs.removeObserver(p, prefObserver);
     clearTimers();
+    win.clearInterval(stillTimer);
+    stopLoop();
+    if (room3d) room3d.dispose();
     if (ac) ac.close();
   }, { once: true });
 
   win.relicsMusic = {
     get state() {
-      return { playing, on: isOn(), volume: Math.round(level() * 100), context: ac ? ac.state : "none", active, newtab: onNewTab() };
+      return { showing: showing(), rain: !!room3d && room3d.ready, failed, frozen: isFrozen(), running: !!raf, playing, on: isOn(), volume: Math.round(level() * 100), context: ac ? ac.state : "none", active, newtab: onNewTab() };
     },
   };
   update();

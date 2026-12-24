@@ -1,0 +1,287 @@
+/* ==========================================================
+   P E L A G I A  —  userChrome.css
+   Dark water, sea-glass lines and one warm light. The toolbars end in the
+   scalloped rim of a jellyfish bell, and the light runs along it.
+   The plate on the new tab is assets/still.webp.
+
+   Prefs:  pelagia.freeze  true = every animation stops
+   Private windows go down to where nothing glows pink any more.
+   All custom properties are --pelagia-*, all keyframes pelagia-*.
+   ========================================================== */
+
+@import url("dock-icons.css");
+
+:root {
+  --pelagia-deep:  #05131f;
+  --pelagia-water: #0a1f2e;
+  --pelagia-raise: #12303f;
+  --pelagia-line:  #214453;
+  --pelagia-text:  #f6e8e2;
+  --pelagia-muted: #93b3b1;
+  --pelagia-glass: #a8d6ce;
+  --pelagia-rose:  #ffa4be;
+  --pelagia-mauve: #d68cba;
+  --pelagia-ice:   #9fd8ff;
+  --pelagia-serif: "Noto Serif Display", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --pelagia-soft:  cubic-bezier(.2, .8, .2, 1);
+
+  --lwt-accent-color:                     var(--pelagia-deep) !important;
+  --lwt-text-color:                       var(--pelagia-text) !important;
+  --toolbox-bgcolor:                      var(--pelagia-deep) !important;
+  --toolbox-bgcolor-inactive:             var(--pelagia-deep) !important;
+  --toolbox-textcolor:                    var(--pelagia-text) !important;
+  --toolbar-bgcolor:                      transparent !important;
+  --toolbar-color:                        var(--pelagia-text) !important;
+  --toolbarbutton-icon-fill:              var(--pelagia-glass) !important;
+  --toolbarbutton-border-radius:          50% !important;
+  --toolbarbutton-hover-background:       transparent !important;
+  --toolbarbutton-active-background:      transparent !important;
+  --toolbar-field-background-color:       var(--pelagia-water) !important;
+  --toolbar-field-focus-background-color: var(--pelagia-water) !important;
+  --toolbar-field-color:                  var(--pelagia-text) !important;
+  --toolbar-field-focus-color:            var(--pelagia-text) !important;
+  --toolbar-field-border-color:           var(--pelagia-line) !important;
+  --toolbar-field-focus-border-color:     var(--pelagia-rose) !important;
+  --tab-selected-bgcolor:                 var(--pelagia-raise) !important;
+  --tab-selected-textcolor:               var(--pelagia-text) !important;
+  --tabpanel-background-color:            var(--pelagia-deep) !important;
+  --chrome-content-separator-color:       transparent !important;
+  --focus-outline-color:                  var(--pelagia-rose) !important;
+  --urlbarView-highlight-background:      var(--pelagia-raise) !important;
+  --urlbarView-highlight-color:           var(--pelagia-text) !important;
+  --arrowpanel-background:                var(--pelagia-water) !important;
+  --arrowpanel-color:                     var(--pelagia-text) !important;
+  --arrowpanel-border-color:              var(--pelagia-line) !important;
+  --arrowpanel-border-radius:             12px !important;
+  --panel-separator-color:                var(--pelagia-line) !important;
+  --panel-item-hover-bgcolor:             var(--pelagia-raise) !important;
+  --menu-background-color:                var(--pelagia-water) !important;
+  --menu-color:                           var(--pelagia-text) !important;
+  --menu-border-color:                    var(--pelagia-line) !important;
+  --menuitem-hover-background-color:      var(--pelagia-raise) !important;
+  --sidebar-background-color:             var(--pelagia-water) !important;
+  --sidebar-text-color:                   var(--pelagia-text) !important;
+}
+
+/* private windows: the light goes cold */
+:root[privatebrowsingmode="temporary"] {
+  --pelagia-deep:  #04070f;
+  --pelagia-water: #0a1020;
+  --pelagia-raise: #161f38;
+  --pelagia-line:  #2a3556;
+  --pelagia-rose:  #9db8ff;
+  --pelagia-mauve: #7f8fd8;
+  --pelagia-glass: #b4c2e6;
+  --pelagia-muted: #8c98ba;
+}
+
+#tabbrowser-tabbox { position: relative; }
+
+/* ==========================================================
+   THE TOP — ends in the rim of a bell
+   ========================================================== */
+#navigator-toolbox {
+  background: linear-gradient(180deg, var(--pelagia-water), var(--pelagia-deep) 85%) !important;
+  border-bottom: 0 !important;
+}
+#TabsToolbar, #nav-bar, #PersonalToolbar {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#nav-bar { padding-block: 4px !important; }
+/* the rim: one gradient paints the light, the mask cuts it into lappets */
+#navigator-toolbox::after {
+  content: "";
+  display: block;
+  height: 8px;
+  background:
+    linear-gradient(90deg, transparent, var(--pelagia-rose) 45%, var(--pelagia-text) 50%, var(--pelagia-rose) 55%, transparent) -340px 0 / 340px 100% no-repeat,
+    color-mix(in srgb, var(--pelagia-glass) 42%, transparent);
+  mask: radial-gradient(ellipse 14.5px 7px at 50% 0, transparent calc(100% - 1.4px), #000 calc(100% - .7px), #000 100%, transparent calc(100% + .5px)) 0 0 / 28px 8px repeat-x;
+  animation: pelagia-rim 16s linear infinite;
+}
+#navigator-toolbox:has(.tabbrowser-tab[selected][busy])::after { animation-duration: 1.8s; }
+@keyframes pelagia-rim { to { background-position: calc(100vw + 340px) 0, 0 0; } }
+#browser, #tabbrowser-tabpanels { background-color: var(--pelagia-deep) !important; }
+
+/* ==========================================================
+   TABS — the open one is a bell, lit from inside
+   ========================================================== */
+.tabbrowser-tab .tab-stack { position: relative; }
+.tabbrowser-tab .tab-background {
+  position: relative;
+  border-radius: 17px 17px 8px 8px !important;
+  margin-block: 4px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: opacity .3s ease, transform .4s var(--pelagia-soft), background-color .3s, border-color .3s !important;
+}
+.tabbrowser-tab .tab-content { transition: opacity .25s ease !important; }
+/* OPEN and CLOSE: rises into place, sinks away */
+.tabbrowser-tab:not([fadein]) .tab-background { visibility: visible !important; opacity: 0; transform: translateY(12px) scale(.9, .7); }
+.tabbrowser-tab:not([fadein]) .tab-content { opacity: 0; }
+.tabbrowser-tab:hover:not([selected]) .tab-background {
+  background: color-mix(in srgb, var(--pelagia-raise) 55%, transparent) !important;
+  border-color: var(--pelagia-line) !important;
+}
+.tabbrowser-tab:is([selected], [multiselected]) .tab-background {
+  background:
+    radial-gradient(ellipse 60% 80% at 50% 110%, color-mix(in srgb, var(--pelagia-rose) 26%, transparent), transparent) ,
+    var(--pelagia-raise) !important;
+  border-color: color-mix(in srgb, var(--pelagia-mauve) 55%, transparent) !important;
+}
+.tabbrowser-tab .tab-label { color: var(--pelagia-muted) !important; transition: color .25s !important; }
+.tabbrowser-tab:is(:hover, [selected]) .tab-label { color: var(--pelagia-text) !important; }
+.tabbrowser-tab:not([selected]):not(:hover) .tab-icon-image { filter: saturate(.65) opacity(.75); }
+.tab-icon-image { transition: filter .25s !important; }
+.tabbrowser-tab[pending] .tab-content { opacity: .55; }
+
+/* LOADING: a small bell, beating */
+.tab-throbber[busy]::before {
+  background-image: none !important;
+  -moz-context-properties: none !important;
+  box-sizing: border-box !important;
+  border: 1.5px solid var(--pelagia-rose) !important;
+  border-radius: 50% 50% 34% 34% !important;
+  animation: pelagia-beat 1.1s ease-in-out infinite !important;
+}
+@keyframes pelagia-beat {
+  0%, 100% { transform: scale(1, .78); }
+  35%      { transform: scale(.72, 1); }
+}
+
+/* PLAYING SOUND: ripples off the top of the tab */
+.tabbrowser-tab:is([soundplaying], [muted]) .tab-stack::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: calc(50% - 12px);
+  width: 24px;
+  height: 3px;
+  pointer-events: none;
+  border-radius: 99px;
+  background: var(--pelagia-rose);
+}
+.tabbrowser-tab[soundplaying]:not([muted]) .tab-stack::after { animation: pelagia-ripple 1.2s ease-in-out infinite alternate; }
+.tabbrowser-tab[muted] .tab-stack::after { transform: scaleX(.25); opacity: .5; }
+@keyframes pelagia-ripple { from { transform: scaleX(.3); opacity: .6; } to { transform: scaleX(1.3); } }
+
+.tab-close-button { color: var(--pelagia-text) !important; fill: var(--pelagia-text) !important; border-radius: 50% !important; transition: transform .3s var(--pelagia-soft), background-color .2s !important; }
+.tabbrowser-tab:not([pinned], [selected], :hover) .tab-close-button { opacity: 0 !important; }
+.tab-close-button:hover { background-color: var(--pelagia-rose) !important; fill: var(--pelagia-deep) !important; color: var(--pelagia-deep) !important; }
+:is(#tabs-newtab-button, #new-tab-button) > .toolbarbutton-icon { transition: transform .4s var(--pelagia-soft) !important; }
+:is(#tabs-newtab-button, #new-tab-button):hover > .toolbarbutton-icon { transform: translateY(-2px); fill: var(--pelagia-rose) !important; }
+
+/* ==========================================================
+   BUTTONS — touch the water and it rings
+   ========================================================== */
+#nav-bar .toolbarbutton-1 > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  border-radius: 50% !important;
+  transition: transform .35s var(--pelagia-soft), box-shadow .35s, fill .2s !important;
+}
+#nav-bar .toolbarbutton-1:not([disabled]):hover > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  fill: var(--pelagia-text) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pelagia-glass) 75%, transparent), inset 0 0 0 5px var(--pelagia-deep), inset 0 0 0 6px color-mix(in srgb, var(--pelagia-glass) 25%, transparent) !important;
+}
+#nav-bar .toolbarbutton-1:not([disabled]):active > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  transform: scale(.88, .94);
+  box-shadow: inset 0 0 0 1px var(--pelagia-rose) !important;
+  transition-duration: .07s !important;
+}
+#nav-bar .toolbarbutton-1[disabled] > .toolbarbutton-icon { opacity: .3 !important; }
+#back-button:not([disabled]):hover > .toolbarbutton-icon { transform: translateX(-2px); }
+#forward-button:not([disabled]):hover > .toolbarbutton-icon { transform: translateX(2px); }
+#reload-button:not([disabled]):hover > .toolbarbutton-icon { transform: rotate(180deg); transition-duration: .8s !important; }
+
+#downloads-button:is([notification="finish"], [attention="success"]) > .toolbarbutton-badge-stack {
+  box-shadow: inset 0 0 0 1px var(--pelagia-rose), 0 0 12px -2px var(--pelagia-rose) !important;
+}
+#downloads-button[attention="success"] #downloads-indicator-icon { fill: var(--pelagia-rose) !important; }
+#star-button[starred] { fill: var(--pelagia-rose) !important; animation: pelagia-star .7s var(--pelagia-soft); }
+@keyframes pelagia-star { from { transform: translateY(6px) scale(.4); opacity: 0; } }
+
+
+/* ==========================================================
+   ADDRESS BAR
+   ========================================================== */
+:is(#urlbar-background, .urlbar-background) {
+  border-radius: 17px !important;
+  border: 1px solid var(--pelagia-line) !important;
+  box-shadow: none !important;
+  outline: none !important;
+  transition: border-color .3s, box-shadow .3s !important;
+}
+#urlbar:hover:not([focused]) :is(#urlbar-background, .urlbar-background) { border-color: color-mix(in srgb, var(--pelagia-glass) 55%, transparent) !important; }
+#urlbar[focused] :is(#urlbar-background, .urlbar-background) {
+  border-color: var(--pelagia-rose) !important;
+  box-shadow: 0 6px 26px -10px color-mix(in srgb, var(--pelagia-rose) 60%, transparent) !important;
+}
+#urlbar { color: var(--pelagia-text) !important; }
+:is(#urlbar-input, .urlbar-input) { color: var(--pelagia-text) !important; caret-color: var(--pelagia-rose); }
+#urlbar :is(.urlbar-icon, .identity-box-button, #tracking-protection-icon-container, #trust-icon-container) { color: var(--pelagia-glass) !important; fill: var(--pelagia-glass) !important; }
+:is(#urlbar-input, .urlbar-input)::placeholder { color: var(--pelagia-muted) !important; }
+#urlbar ::selection { background-color: color-mix(in srgb, var(--pelagia-mauve) 50%, transparent) !important; }
+.urlbarView-row { border-radius: 10px !important; }
+.urlbarView-row[selected] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pelagia-mauve) 50%, transparent) !important; }
+.urlbarView-url { color: var(--pelagia-glass) !important; }
+
+/* ==========================================================
+   BOOKMARKS
+   ========================================================== */
+#PersonalToolbar { padding-block: 1px 3px !important; color: var(--pelagia-muted) !important; }
+#personal-toolbar-empty-description .text-link { color: var(--pelagia-glass) !important; }
+#PlacesToolbarItems > .bookmark-item {
+  border-radius: 99px !important;
+  background: transparent !important;
+  color: var(--pelagia-muted) !important;
+  transition: color .2s, background-color .25s !important;
+}
+#PlacesToolbarItems > .bookmark-item > .toolbarbutton-icon { transition: transform .4s var(--pelagia-soft) !important; }
+#PlacesToolbarItems > .bookmark-item:is(:hover, [open]) {
+  color: var(--pelagia-text) !important;
+  background: var(--pelagia-raise) !important;
+}
+#PlacesToolbarItems > .bookmark-item:hover > .toolbarbutton-icon { transform: translateY(-1px) scale(1.1); }
+#PersonalToolbar toolbarseparator { border-inline-start: 1px solid var(--pelagia-line) !important; }
+
+/* ==========================================================
+   MENUS, TOOLTIPS, WINDOW BUTTONS
+   ========================================================== */
+menupopup, panel {
+  --panel-background: var(--pelagia-water) !important;
+  --panel-color: var(--pelagia-text) !important;
+  --panel-border-color: var(--pelagia-line) !important;
+  --panel-border-radius: 12px !important;
+}
+menupopup :is(menuitem, menu) { border-radius: 8px !important; }
+menupopup :is(menuitem, menu):is([_moz-menuactive], :hover):not([disabled]) {
+  background: var(--pelagia-raise) !important;
+  color: var(--pelagia-text) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pelagia-mauve) 45%, transparent) !important;
+}
+tooltip {
+  appearance: none !important;
+  background: var(--pelagia-water) !important;
+  color: var(--pelagia-text) !important;
+  border: 1px solid var(--pelagia-mauve) !important;
+  border-radius: 10px !important;
+  padding: 5px 11px !important;
+}
+.titlebar-buttonbox .titlebar-button:hover { background: var(--pelagia-raise) !important; }
+.titlebar-buttonbox .titlebar-close:hover { background: var(--pelagia-rose) !important; color: var(--pelagia-deep) !important; }
+
+/* ==========================================================
+   FREEZE — pelagia.freeze = true stops everything
+   ========================================================== */
+@media -moz-pref("pelagia.freeze") {
+  *, *::before, *::after { animation-play-state: paused !important; }
+  #PlacesToolbarItems > .bookmark-item[label="Freeze"] {
+    box-shadow: inset 0 0 0 1px var(--pelagia-ice), 0 0 10px -2px var(--pelagia-ice) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

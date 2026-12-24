@@ -4,10 +4,12 @@
      ame.active      = true  -> ame
      manga.active    = true  -> manga
      meridian.active = true  -> meridian
+     pelagia.active  = true  -> pelagia
      all of them false       -> nocturne (the default)
    Keep at most one of them true. */
 @import url("themes/relics/userChrome.css") -moz-pref("relics.active");
 @import url("themes/ame/userChrome.css") -moz-pref("ame.active");
 @import url("themes/manga/userChrome.css") -moz-pref("manga.active");
 @import url("themes/meridian/userChrome.css") -moz-pref("meridian.active");
+@import url("themes/pelagia/userChrome.css") -moz-pref("pelagia.active");
 @import url("themes/nocturne/gate-chrome.css") not -moz-pref("relics.active");

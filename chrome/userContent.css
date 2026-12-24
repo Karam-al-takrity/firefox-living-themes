@@ -4,4 +4,5 @@
 @import url("themes/ame/userContent.css") -moz-pref("ame.active");
 @import url("themes/manga/userContent.css") -moz-pref("manga.active");
 @import url("themes/meridian/userContent.css") -moz-pref("meridian.active");
+@import url("themes/pelagia/userContent.css") -moz-pref("pelagia.active");
 @import url("themes/nocturne/gate-content.css") not -moz-pref("relics.active");

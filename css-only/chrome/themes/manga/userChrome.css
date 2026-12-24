@@ -20,8 +20,8 @@
   --manga-tone:   #8d8993;
   --manga-red:    #d4142a;
   --manga-ice:    #4aa8ff;
-  --manga-letter: "Ink Free", "Segoe Print", "Comic Sans MS", cursive;
-  --manga-sfx:    "Yu Gothic UI", "Yu Gothic", Meiryo, Impact, sans-serif;
+  --manga-letter: "Ink Free", "Segoe Print", "Comic Neue", "Noto Sans CJK JP", sans-serif;
+  --manga-sfx:    "Noto Sans CJK JP", "Yu Gothic UI", "Yu Gothic", Meiryo, Impact, sans-serif;
   --manga-pop:    cubic-bezier(.34, 1.56, .64, 1);
   /* screentone: tiny ink dots */
   --manga-dots:   radial-gradient(color-mix(in srgb, var(--manga-ink) 7%, transparent) 1px, transparent 1.4px) 0 0 / 7px 7px;
@@ -81,20 +81,22 @@
 }
 #TabsToolbar, #nav-bar, #PersonalToolbar { background: transparent !important; box-shadow: none !important; }
 #nav-bar {
-  border-top: none !important;
-  border-bottom: 3px solid var(--manga-line) !important;
+  border: none !important;
   padding-block: 5px !important;
 }
 #browser, #tabbrowser-tabpanels { background-color: var(--manga-paper) !important; }
 
-/* the web page is the big panel: thick ink border and a hard shadow */
+/* the web page is the big panel: ink border and a hard shadow */
 :root:not([inDOMFullscreen], [sizemode="fullscreen"]) #tabbrowser-tabbox {
   margin: 8px 14px 14px 8px !important;
-  border: 3px solid var(--manga-line) !important;
-  border-radius: 3px !important;
-  box-shadow: 7px 7px 0 var(--manga-shadow) !important;
+  border: 2.5px solid var(--manga-line) !important;
+  border-radius: 2px !important;
+  box-shadow: 6px 6px 0 var(--manga-shadow) !important;
   overflow: clip !important;
 }
+/* the new tab brings its own panels: the frame steps back, nothing moves */
+:root[manga-page]:not([inDOMFullscreen], [sizemode="fullscreen"]) #tabbrowser-tabbox { border-color: transparent !important; box-shadow: none !important; }
+#tabbrowser-tabbox { position: relative; }
 :root:not([inDOMFullscreen], [sizemode="fullscreen"]) #browser {
   background: var(--manga-dots), var(--manga-paper) !important;
 }
@@ -176,6 +178,13 @@
   0%, 100% { transform: translateY(1px) rotate(-8deg); }
   50%      { transform: translateY(-4px) rotate(10deg); }
 }
+
+/* Firefox 162 leaves these black on their own */
+.tab-close-button, .titlebar-button { color: var(--manga-ink) !important; fill: currentColor !important; }
+#urlbar, :is(#urlbar-input, .urlbar-input) { color: var(--manga-ink) !important; }
+#urlbar :is(.urlbar-icon, .identity-box-button, #tracking-protection-icon-container, #trust-icon-container, .searchmode-switcher) { color: var(--manga-ink) !important; fill: var(--manga-ink) !important; }
+#PlacesToolbarItems > .bookmark-item { color: var(--manga-ink) !important; }
+#personal-toolbar-empty-description .text-link { color: #ff6b7c !important; }
 
 /* close: an ink box that turns red and spins */
 .tab-close-button {
@@ -336,7 +345,8 @@
    5. BOOKMARKS BAR — a strip of little panels
    ========================================================== */
 #PersonalToolbar {
-  border-bottom: 3px solid var(--manga-line) !important;
+  border: none !important;
+  color: var(--manga-ink) !important;
   padding-block: 2px 4px !important;
 }
 #PlacesToolbarItems > .bookmark-item {
@@ -398,35 +408,12 @@ tooltip {
 .titlebar-buttonbox .titlebar-close:hover { background: var(--manga-red) !important; }
 
 /* ==========================================================
-   THE CENTIPEDE — crawls across the bookmarks bar now and then
-   ========================================================== */
-#PersonalToolbar { position: relative; overflow: visible !important; }
-#PersonalToolbar::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 1px;
-  width: 70px;
-  height: 20px;
-  z-index: 5;
-  background: url("assets/centipede.svg") no-repeat;
-  pointer-events: none;
-  animation: manga-crawl 100s linear infinite;
-}
-@keyframes manga-crawl {
-  0%           { transform: translateX(-90px); opacity: 1; }
-  45%          { transform: translateX(100vw); opacity: 1; }
-  45.01%, 100% { transform: translateX(100vw); opacity: 0; }
-}
-
-/* ==========================================================
    8. FREEZE — manga.freeze = true stops everything
    ========================================================== */
 @media -moz-pref("manga.freeze") {
   *, *::before, *::after { animation-play-state: paused !important; }
   .tabbrowser-tab[busy] .tab-background::after,
-  .tabbrowser-tab .tab-content::after,
-  #PersonalToolbar::after { display: none !important; }
+  .tabbrowser-tab .tab-content::after { display: none !important; }
   #PlacesToolbarItems > .bookmark-item[label="Freeze"] {
     border-color: var(--manga-ice) !important;
     box-shadow: 3px 3px 0 var(--manga-ice) !important;

@@ -1,6 +1,6 @@
 # Firefox Living Themes
 
-Five animated themes for Firefox. All the art and sound is original and generated locally, and nothing loads from the internet.
+Six animated themes for Firefox. All the art and sound is original and generated locally, and nothing loads from the internet.
 
 Built and tested on **Firefox 159 on Windows 11**. Other versions and systems may need small fixes (see [Contributing](CONTRIBUTING.md)).
 
@@ -8,7 +8,13 @@ Built and tested on **Firefox 159 on Windows 11**. Other versions and systems ma
 |---|---|---|
 | ![Meridian](screenshots/meridian.jpg) | ![Manga: Ghoul](screenshots/manga.jpg) | ![Nocturne](screenshots/nocturne.jpg) |
 
-*These show the new tab artwork rendered outside Firefox. Real screenshots of all five themes are welcome as contributions.*
+![Pelagia](screenshots/pelagia.jpg)
+
+![Ame](screenshots/ame.jpg)
+
+![Relics](screenshots/relics.jpg)
+
+*Above: Pelagia, Ame and Relics. These show the new tab artwork rendered outside Firefox. Real screenshots of all six themes are welcome as contributions.*
 
 ## Two editions
 
@@ -18,7 +24,12 @@ Built and tested on **Firefox 159 on Windows 11**. Other versions and systems ma
 | Installs outside your profile | Nothing | Optional loader in Firefox's program folder (admin) |
 | Switching themes | A toggle in `about:config`, live, no restart | Palette button or Ctrl+Alt+T |
 | Meridian's new tab | Animated instrument, no live time or date | Live clock with real time, date, planets and moon phase |
-| Music | None | Ame, Relics and Meridian |
+| Pelagia's new tab | A still picture | A living jellyfish, with real time, moon and tides |
+| Ame's new tab | A still picture | A live wet window, with the real time and hour of day |
+| Relics' new tab | A still picture | A living room, with the real time, moon phase and hour of day |
+| Nocturne's new tab | A still picture | A living sky, with the real time, moon phase and coins to collect |
+| Manga's new tab | A still picture | A living page, with the real time, moon phase and countdown |
+| Music | None | Ame, Relics, Meridian and Pelagia |
 | Everything else | Same | Same |
 
 **Not sure? Start with CSS-only.** It's the simplest and safest, and you can switch to the full edition later by re-running the installer.
@@ -26,10 +37,11 @@ Built and tested on **Firefox 159 on Windows 11**. Other versions and systems ma
 ## The themes
 
 - **Meridian:** a brass astronomical clock on midnight blue, with turning rings, orbiting planets, meshing gears and a moon dial. In the full edition the clock shows your real time and date, with a soft tick and a music box.
-- **Nocturne:** pastel space and pixel games, with a bookmarks dock that magnifies, a rocket loading bar, a walking pixel critter, 20 colour palettes and a Game Over page when you're offline.
-- **Ame:** a rainy neon city seen from a loft window, with a black cat and a passing train. The full edition adds lo-fi rain music.
-- **Relics:** a moonlit Japanese room lit by a paper lantern, with nods to favourite shows and games. The full edition adds koto music.
-- **Manga: Ghoul:** a dark manga page inspired by Tokyo Ghoul, with a red eye, spider lilies, a "1000 − 7" countdown and Japanese sound effects on your buttons.
+- **Pelagia:** a living plate from a deep-sea atlas. A *Pelagia noctiluca* jellyfish swims with simulated arms and tentacles that your pointer can stir, a sounding line sinks from noon at the surface to midnight at 4000 m, and a dial shows the real moon and its spring and neap tides. The full edition adds the sound of the deep.
+- **Nocturne:** a living pastel sky. The time is a constellation that rearranges itself every minute, an astronaut follows your pointer, a pixel critter jumps for coins you can also collect, the XP bar is the day so far, and the whole scene is lit in the colours of whichever of the 20 palettes you use. Plus a bookmarks dock that magnifies, a rocket loading bar and a Game Over page when you're offline.
+- **Ame:** a wet window over a neon street, with a black cat on the sill. Every drop bends the street behind it, the time is written in the condensation and rewritten each minute, and the sky, the lit windows and the traffic follow the real hour. Your pointer wipes the glass and a press brings lightning. The full edition adds lo-fi rain music.
+- **Relics:** a moonlit Japanese room with nods to favourite shows and games. The objects were modelled in code and path-traced once per light, so the lantern really swings and its shadows move with it. The time is inked on the lantern, the moon outside is in tonight's phase, and the sky follows the hour. Rest the pointer on Red John to wake him, brush the lantern to startle the crow, or press and hold for darkness. The full edition adds koto music.
+- **Manga: Ghoul:** a living manga page inspired by Tokyo Ghoul, inked and screentoned as you watch. A red eye and four tendrils follow your pointer, the time is shouted in the middle panel, the moon over the 20th Ward is in tonight's phase, and "1000 − 7" drops every ten minutes until it runs out at midnight. Japanese sound effects on your buttons.
 
 ## Setup (Windows)
 
@@ -53,7 +65,7 @@ The installer backs up your existing `chrome` folder first and needs no admin ri
 
 ### Full edition only: install the theme loader
 
-**Firefox can't run a theme's scripts by itself. This step adds the palette button, Ctrl+Alt+T, the live Meridian clock and the music.** Without it, the full edition still looks right, and you switch themes in `about:config` like the CSS-only edition.
+**Firefox can't run a theme's scripts by itself. This step adds the palette button, Ctrl+Alt+T, the living new tabs and the music.** Without it, the toolbars still look right, but most new tabs are a plain background, so use the CSS-only edition if you'd rather not install it.
 
 > **Security trade-off, please read.** This adds two files to Firefox's program folder that run every theme's `chrome.js` with **full access to Firefox and your files**. The scripts here only build the interface and synthesise music, and you can read them yourself: `loader/theme-loader.cfg` and `chrome/themes/*/chrome.js`. But once the loader is installed, any `chrome.js` placed in those folders will run with that same access, so only add themes you trust.
 
@@ -80,7 +92,7 @@ macOS and Linux should work but **haven't been tested**, and `install.ps1` is Wi
 
 ## Using it
 
-- **Switch themes in `about:config`:** each theme has an on/off switch: `ame.active`, `relics.active`, `manga.active` and `meridian.active`. Keep **one** of them on, or all off for Nocturne. The change is live, with no restart.
+- **Switch themes in `about:config`:** each theme has an on/off switch: `ame.active`, `relics.active`, `manga.active`, `meridian.active` and `pelagia.active`. Keep **one** of them on, or all off for Nocturne. The change is live, with no restart.
   1. Type `about:config` in the address bar and press Enter. If Firefox shows a warning, click **Accept the Risk and Continue**.
   2. In the search box, type the full name of the theme you're leaving, for example `meridian.active`, and click **⇄** to set it to false.
   3. Search for the theme you want, for example `manga.active`, and click **⇄** to set it to true.

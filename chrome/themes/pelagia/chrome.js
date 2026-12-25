@@ -7,13 +7,13 @@
    toolbars, and it runs only while a new tab shows in the focused window.
    Moving the pointer over it stirs the water.
 
-   Sound, quiet and on every page (away from Firefox only if
-   themes.music.background is true): the sea, the animal's slow beat, a few
-   glassy notes, and now and then something large calling a long way off.
-   All synthesised, no audio files.
+   Its song is "The Deep" (assets/song.js): pads, a far choir, glass bells
+   and a voice, played live on every page. When Firefox
+   isn't in focus it pauses, unless themes.music.background is true.
+   Nothing is downloaded and there are no audio files.
 
    Prefs: pelagia.active (set by the switcher), pelagia.freeze,
-          pelagia.music, pelagia.music.volume (0-100, default 25)
+          pelagia.music, pelagia.music.volume (0-100, default 35)
    ===================================================================== */
 "use strict";
 (function (win) {
@@ -31,9 +31,7 @@
   const isActive = () => prefs.getBoolPref(PREF_ACTIVE, false);
   const isFrozen = () => prefs.getBoolPref(PREF_FREEZE, false) || win.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isOn = () => prefs.getBoolPref(PREF_ON, true);
-  const level = () => Math.max(0, Math.min(100, prefs.getIntPref(PREF_VOL, 25))) / 100;
-  const rand = (a, b) => a + Math.random() * (b - a);
-  const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
+  const level = () => Math.max(0, Math.min(100, prefs.getIntPref(PREF_VOL, 35))) / 100;
 
   let focused = Services.focus.activeWindow === win;
   const onNewTab = () => {
@@ -81,116 +79,37 @@
     cost += (win.performance.now() - before - cost) * 0.05;
     if (cost > 13) pace = 31;
     const beat = Math.floor(sea.beat);
-    if (beat !== lastBeat) { lastBeat = beat; if (playing) thump(); }
+    if (beat !== lastBeat) { lastBeat = beat; if (playing) song.heart(ac.currentTime + 0.02); }
   }
   function startLoop() { if (!raf) raf = win.requestAnimationFrame(frame); }
   function stopLoop() { if (raf) { win.cancelAnimationFrame(raf); raf = 0; } }
 
   /* --------------------------------- sound ---------------------------------- */
-  let ac = null, master = null, verb = null;
+  let ac = null, master = null, song = null, bar = 0, nextAt = 0;
   let playing = false, stopTimer = 0;
   const timers = new Set();
   function later(ms, fn) { const id = win.setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); }
   function clearTimers() { for (const id of timers) win.clearTimeout(id); timers.clear(); }
 
+  // the song itself is in assets/song.js; here somebody turns the pages
   function build() {
     ac = new win.AudioContext();
     master = ac.createGain();
     master.gain.value = 0;
-    master.connect(ac.destination);
-    // a very large, dark room
-    const len = Math.floor(ac.sampleRate * 5);
-    const buf = ac.createBuffer(2, len, ac.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = buf.getChannelData(c);
-      let low = 0;
-      for (let i = 0; i < len; i++) { low += ((Math.random() * 2 - 1) - low) * 0.25; d[i] = low * Math.pow(1 - i / len, 2.6); }
-    }
-    verb = ac.createConvolver();
-    verb.buffer = buf;
-    const wet = ac.createGain();
-    wet.gain.value = 0.9;
-    verb.connect(wet).connect(master);
-
-    // the sea: brown noise that swells and sinks
-    const n = Math.floor(ac.sampleRate * 8), sound = ac.createBuffer(1, n, ac.sampleRate), d = sound.getChannelData(0);
-    let b = 0;
-    for (let i = 0; i < n; i++) { b = (b + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = b * 3; }
-    for (let i = 0, fade = ac.sampleRate; i < fade; i++) d[i] = d[i] * (i / fade) + d[n - fade + i] * (1 - i / fade);
-    const water = ac.createBufferSource();
-    water.buffer = sound; water.loop = true; water.loopEnd = 7;
-    const f = ac.createBiquadFilter();
-    f.type = "lowpass"; f.frequency.value = 260;
-    const g = ac.createGain();
-    g.gain.value = 0.22;
-    water.connect(f).connect(g).connect(master);
-    water.start();
-    swell(f.frequency, 0.07, 110);
-    swell(g.gain, 0.045, 0.08);
-    // two low notes that drift in and out of tune with each other
-    for (const [midi, det] of [[38, -4], [38, 5], [45, 0]]) {
-      const o = ac.createOscillator(), og = ac.createGain();
-      o.frequency.value = hz(midi); o.detune.value = det;
-      og.gain.value = midi === 45 ? 0.018 : 0.035;
-      o.connect(og).connect(master); og.connect(verb);
-      o.start();
-      swell(og.gain, 0.03 + Math.random() * 0.03, 0.012);
-    }
+    const limit = ac.createDynamicsCompressor();      // only catches the odd peak
+    limit.threshold.value = -5; limit.knee.value = 4; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.12;
+    master.connect(limit).connect(ac.destination);
+    const score = {};
+    Services.scriptloader.loadSubScriptWithOptions(themeURL + "assets/song.js", { target: score, ignoreCache: true });
+    song = score.createSong(ac, master, { seen: () => !!raf });
   }
-  function swell(param, rate, depth) {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.value = rate; g.gain.value = depth;
-    o.connect(g).connect(param);
-    o.start();
-  }
-  function voice(freq, t, attack, hold, vel, partials, out) {
-    const g = ac.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vel, t + attack);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + hold);
-    const all = [];
-    for (const [mul, amp] of partials) {
-      const o = ac.createOscillator(), a = ac.createGain();
-      o.frequency.value = freq * mul; a.gain.value = amp;
-      o.connect(a).connect(g);
-      o.start(t); o.stop(t + hold + 0.1);
-      all.push(o);
-    }
-    for (const to of out) g.connect(to);
-    return all;
-  }
-  // the bell closing: felt more than heard, on the beat you can see
-  function thump() {
-    const t = ac.currentTime;
-    for (const o of voice(62, t, 0.12, 1.3, 0.1, [[1, 1], [2, 0.18]], [master])) o.frequency.exponentialRampToValueAtTime(o.frequency.value * 0.72, t + 1);
-  }
-  // away from the plate nobody sees it swim, so the beat keeps its own time
-  function pulse() {
+  function conduct() {
     if (!playing) return;
-    if (!raf) thump();
-    later(4000, pulse);   // sea.js beats every 4 s
-  }
-  const SCALE = [62, 66, 69, 71, 73, 76, 78, 81, 85];
-  let at = 4;
-  function glass() {
-    if (!playing) return;
-    const t = ac.currentTime + 0.05, n = Math.random() < 0.4 ? 3 : 2;
-    for (let i = 0; i < n; i++) {
-      at = Math.max(0, Math.min(SCALE.length - 1, at + Math.round(rand(-2.4, 2.4))));
-      voice(hz(SCALE[at]), t + i * rand(0.7, 1.1), 0.03, 4, 0.028, [[1, 1], [2.76, 0.12], [5.4, 0.03]], [master, verb]);
+    while (nextAt < ac.currentTime + 1.5) {
+      nextAt = Math.max(nextAt, ac.currentTime + 0.1);
+      nextAt += song.bar(bar++, nextAt);
     }
-    later(rand(5000, 11000), glass);
-  }
-  function call() {
-    if (!playing) return;
-    const t = ac.currentTime + 0.05, f0 = rand(150, 210), len = rand(2.6, 4);
-    for (const o of voice(f0, t, 0.9, len, 0.03, [[1, 1], [2, 0.3], [3, 0.08]], [verb])) {
-      const f = o.frequency.value;
-      o.frequency.setValueAtTime(f, t);
-      o.frequency.linearRampToValueAtTime(f * rand(1.25, 1.5), t + len * 0.45);
-      o.frequency.linearRampToValueAtTime(f * 0.8, t + len);
-    }
-    later(rand(26000, 60000), call);
+    later(400, conduct);
   }
   function ramp(to, sec) {
     const t = ac.currentTime;
@@ -205,9 +124,7 @@
     ac.resume();
     ramp(level(), 1.5);
     clearTimers();
-    later(1200, pulse);
-    later(2500, glass);
-    later(rand(9000, 20000), call);
+    conduct();
   }
   function stopMusic() {
     playing = false;
@@ -221,7 +138,7 @@
   const btn = doc.createXULElement("toolbarbutton");
   btn.id = "pelagia-music-button";
   btn.className = "toolbarbutton-1 chromeclass-toolbar-additional";
-  btn.setAttribute("label", "The deep");
+  btn.setAttribute("label", "The Deep");
   btn.addEventListener("command", () => prefs.setBoolPref(PREF_ON, !isOn()));
   btn.addEventListener("wheel", e => {
     e.preventDefault();
@@ -238,7 +155,7 @@
     btn.toggleAttribute("playing", playing);
     btn.setAttribute("image", themeURL + "assets/icons/" + (muted ? "music-off.svg" : "music.svg"));
     btn.setAttribute("tooltiptext",
-      "Deep-sea sound: " + (isOn() ? "on" : "off") + ", volume " + Math.round(level() * 100) + "%" +
+      "The Deep: " + (isOn() ? "on" : "off") + ", volume " + Math.round(level() * 100) + "%" +
       "\nPlays on every page. Click to " + (isOn() ? "mute" : "unmute") + ", scroll to change volume.");
   }
 

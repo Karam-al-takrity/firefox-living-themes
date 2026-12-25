@@ -36,7 +36,7 @@ Built and tested on **Firefox 159 on Windows 11**. Other versions and systems ma
 
 ## The themes
 
-- **Meridian:** a brass astronomical clock on midnight blue, with turning rings, orbiting planets, meshing gears and a moon dial. In the full edition the clock shows your real time and date, with a soft tick and a music box.
+- **Meridian:** a brass astronomical clock on midnight blue, with turning rings, orbiting planets, meshing gears and a moon dial. In the full edition the clock shows your real time and date, with a soft tick and a music-box waltz.
 - **Pelagia:** a living plate from a deep-sea atlas. A *Pelagia noctiluca* jellyfish swims with simulated arms and tentacles that your pointer can stir, a sounding line sinks from noon at the surface to midnight at 4000 m, and a dial shows the real moon and its spring and neap tides. The full edition adds the sound of the deep.
 - **Nocturne:** a living pastel sky. The time is a constellation that rearranges itself every minute, an astronaut follows your pointer, a pixel critter jumps for coins you can also collect, the XP bar is the day so far, and the whole scene is lit in the colours of whichever of the 20 palettes you use. Plus a bookmarks dock that magnifies, a rocket loading bar and a Game Over page when you're offline.
 - **Ame:** a wet window over a neon street, with a black cat on the sill. Every drop bends the street behind it, the time is written in the condensation and rewritten each minute, and the sky, the lit windows and the traffic follow the real hour. Your pointer wipes the glass and a press brings lightning. The full edition adds lo-fi rain music.
@@ -102,7 +102,7 @@ macOS and Linux should work but **haven't been tested**, and `install.ps1` is Wi
   **Shortcut:** Firefox opens a switch directly from an address like `about:config?filter=manga.active`. The name has to be exact, so a partial one like `.active` shows nothing. Make a bookmarks folder called **Themes** with one bookmark per theme pointing at its address, and each switch is one click away.
 - **Switch with the full edition and loader:** use the palette button next to ☰, or press **Ctrl+Alt+T**.
 - **Stop the animations:** search `about:config` for the theme's freeze switch, for example `nocturne.freeze`, and set it to true. With the loader, use **Freeze animations** in the palette menu.
-- **Music (full edition):** it plays on every page. Click the note button at the end of the tab bar to mute it, and scroll on it to change the volume. The small window button beside it decides what happens when you leave Firefox: pause, or keep playing.
+- **Music (full edition):** four themes have a song of their own: *Rain Radio* (Ame, lo-fi), *Lantern Night* (Relics, koto and flute), *The Mechanism* (Meridian, a music-box waltz) and *The Deep* (Pelagia, slow and wide). They are played live by the theme, with no audio files, on every page. Click the note button at the end of the tab bar to mute it, and scroll on it to change the volume. The small window button beside it decides what happens when you leave Firefox: pause, or keep playing.
 - **Bookmark icons:** bookmarks-bar folders named `AI`, `Social`, `Piracy`, `Tetris`, `TFT`, `Chess`, `Linux` or `Other`, and a bookmark named `Freeze`, get custom icons. Change the names in each theme's CSS to suit your own.
 
 ## Good to know

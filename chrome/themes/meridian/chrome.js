@@ -6,12 +6,13 @@
    It lives inside the page area only, never takes clicks and never covers
    the toolbars, and it runs only while a new tab shows in the focused window.
 
-   Sound, quiet and on every page (away from Firefox only if
-   themes.music.background is true): the clock's tick, and now and then a few
-   notes of a music box. All synthesised, no audio files.
+   Its song is "The Mechanism" (assets/song.js): a music-box waltz with the
+   clock's tick for a beat, played live on every page. When Firefox
+   isn't in focus it pauses, unless themes.music.background is true.
+   Nothing is downloaded and there are no audio files.
 
    Prefs: meridian.active (set by the switcher), meridian.freeze,
-          meridian.music, meridian.music.volume (0-100, default 25)
+          meridian.music, meridian.music.volume (0-100, default 35)
    ===================================================================== */
 "use strict";
 (function (win) {
@@ -29,9 +30,7 @@
   const isActive = () => prefs.getBoolPref(PREF_ACTIVE, false);
   const isFrozen = () => prefs.getBoolPref(PREF_FREEZE, false) || win.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isOn = () => prefs.getBoolPref(PREF_ON, true);
-  const level = () => Math.max(0, Math.min(100, prefs.getIntPref(PREF_VOL, 25))) / 100;
-  const rand = (a, b) => a + Math.random() * (b - a);
-  const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
+  const level = () => Math.max(0, Math.min(100, prefs.getIntPref(PREF_VOL, 35))) / 100;
 
   let focused = Services.focus.activeWindow === win;
   const onNewTab = () => {
@@ -78,79 +77,34 @@
   function stopLoop() { if (raf) { win.cancelAnimationFrame(raf); raf = 0; } }
 
   /* --------------------------------- sound ---------------------------------- */
-  let ac = null, master = null, verb = null, click = null;
-  let playing = false, stopTimer = 0, tickTimer = 0;
+  let ac = null, master = null, song = null, bar = 0, nextAt = 0;
+  let playing = false, stopTimer = 0;
   const timers = new Set();
   function later(ms, fn) { const id = win.setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); }
   function clearTimers() { for (const id of timers) win.clearTimeout(id); timers.clear(); }
 
+  // the song itself is in assets/song.js; here somebody turns the pages
   function build() {
     ac = new win.AudioContext();
     master = ac.createGain();
     master.gain.value = 0;
-    master.connect(ac.destination);
-    const len = Math.floor(ac.sampleRate * 3);
-    const buf = ac.createBuffer(2, len, ac.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = buf.getChannelData(c);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-    }
-    verb = ac.createConvolver();
-    verb.buffer = buf;
-    const wet = ac.createGain();
-    wet.gain.value = 0.35;
-    verb.connect(wet).connect(master);
-    const n = Math.floor(ac.sampleRate * 0.02);
-    click = ac.createBuffer(1, n, ac.sampleRate);
-    const d = click.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const limit = ac.createDynamicsCompressor();      // only catches the odd peak
+    limit.threshold.value = -5; limit.knee.value = 4; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.12;
+    master.connect(limit).connect(ac.destination);
+    const score = {};
+    Services.scriptloader.loadSubScriptWithOptions(themeURL + "assets/song.js", { target: score, ignoreCache: true });
+    song = score.createSong(ac, master);
   }
-  function tick() {
+  function conduct() {
     if (!playing) return;
-    const s = ac.createBufferSource();
-    s.buffer = click;
-    const f = ac.createBiquadFilter();
-    f.type = "bandpass"; f.Q.value = 4;
-    f.frequency.value = new Date().getSeconds() % 2 ? 2600 : 3300;
-    const g = ac.createGain();
-    g.gain.value = 0.05;
-    s.connect(f).connect(g).connect(master);
-    s.start();
-    // stay on the real second, so the sound lands with the hand
-    tickTimer = win.setTimeout(tick, 1000 - (Date.now() % 1000));
-  }
-  // a music box tine: a clear tone with a quick metallic overtone
-  function tine(midi, t, vel) {
-    const out = ac.createGain();
-    out.gain.setValueAtTime(0.0001, t);
-    out.gain.exponentialRampToValueAtTime(vel, t + 0.004);
-    out.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
-    for (const [mul, amp] of [[1, 1], [3.01, 0.22], [6.2, 0.06]]) {
-      const o = ac.createOscillator();
-      o.frequency.value = hz(midi) * mul;
-      const g = ac.createGain();
-      g.gain.value = amp;
-      o.connect(g).connect(out);
-      o.start(t);
-      o.stop(t + 2.9);
+    while (nextAt < ac.currentTime + 1.5) {
+      nextAt = Math.max(nextAt, ac.currentTime + 0.1);
+      // start on a whole second of the real clock, so the tick lands with the hand
+      const off = Date.now() / 1000 + nextAt - ac.currentTime, late = off - Math.round(off / song.grid) * song.grid;
+      if (Math.abs(late) > 0.03) nextAt += late > 0 ? song.grid - late : -late;
+      nextAt += song.bar(bar++, nextAt);
     }
-    out.connect(master);
-    out.connect(verb);
-  }
-  const PHRASES = [
-    [74, 78, 81, 86, 85, 81],
-    [71, 74, 78, 83, 81, 78, 74],
-    [69, 73, 76, 81, 78, 74],
-    [78, 81, 83, 85, 81],
-    [66, 69, 74, 78, 76, 73, 69],
-  ];
-  let phrase = 0;
-  function musicBox() {
-    if (!playing) return;
-    const notes = PHRASES[phrase++ % PHRASES.length];
-    const t = ac.currentTime + 0.05, step = 0.46;
-    notes.forEach((n, i) => tine(n, t + i * step + rand(-0.012, 0.012), 0.05 + rand(0, 0.015)));
-    later(notes.length * step * 1000 + rand(6000, 14000), musicBox);
+    later(400, conduct);
   }
   function ramp(to, sec) {
     const t = ac.currentTime;
@@ -165,14 +119,11 @@
     ac.resume();
     ramp(level(), 1.5);
     clearTimers();
-    win.clearTimeout(tickTimer);
-    tick();
-    later(2500, musicBox);
+    conduct();
   }
   function stopMusic() {
     playing = false;
     clearTimers();
-    win.clearTimeout(tickTimer);
     if (!ac) return;
     ramp(0, 0.8);
     stopTimer = win.setTimeout(() => { if (!playing && ac) ac.suspend(); }, 1100);
@@ -182,7 +133,7 @@
   const btn = doc.createXULElement("toolbarbutton");
   btn.id = "meridian-music-button";
   btn.className = "toolbarbutton-1 chromeclass-toolbar-additional";
-  btn.setAttribute("label", "The mechanism");
+  btn.setAttribute("label", "The Mechanism");
   btn.addEventListener("command", () => prefs.setBoolPref(PREF_ON, !isOn()));
   btn.addEventListener("wheel", e => {
     e.preventDefault();
@@ -199,7 +150,7 @@
     btn.toggleAttribute("playing", playing);
     btn.setAttribute("image", themeURL + "assets/icons/" + (muted ? "music-off.svg" : "music.svg"));
     btn.setAttribute("tooltiptext",
-      "Tick and music box: " + (isOn() ? "on" : "off") + ", volume " + Math.round(level() * 100) + "%" +
+      "The Mechanism: " + (isOn() ? "on" : "off") + ", volume " + Math.round(level() * 100) + "%" +
       "\nPlays on every page. Click to " + (isOn() ? "mute" : "unmute") + ", scroll to change volume.");
   }
 
@@ -271,7 +222,6 @@
     prefs.removeObserver(PREF_BACKGROUND, musicWatch);
     win.clearTimeout(musicTimer);
     clearTimers();
-    win.clearTimeout(tickTimer);
     win.clearInterval(frozenTimer);
     stopLoop();
     if (ac) ac.close();

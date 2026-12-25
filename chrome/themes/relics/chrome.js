@@ -11,15 +11,10 @@
    Prefs: relics.freeze                = true -> a still picture
           relics.newtab.objects.hidden = true -> plain dark new tab
 
-   "Night music": a quiet generative ambience that plays on every page. When
-   Firefox isn't in focus it pauses, unless themes.music.background is true.
-   Nothing is downloaded and there
-   are no audio files - everything is synthesised live with Web Audio:
-     - koto-like plucks wandering over a Japanese in-scale (D Eb G A Bb)
-     - a low, slowly beating drone
-     - wind through the window
-     - the lantern crackling now and then
-     - a distant temple bell every half minute or so
+   Its song is "Lantern Night" (assets/song.js): koto, shakuhachi and a far
+   drum, played live on every page. When Firefox
+   isn't in focus it pauses, unless themes.music.background is true.
+   Nothing is downloaded and there are no audio files.
    A small music button sits at the right end of the tab strip:
      click = music on/off, mouse wheel = volume.
    Prefs (both optional, created on first use):
@@ -39,181 +34,33 @@
   const isActive = () => prefs.getBoolPref(PREF_ACTIVE, true);
   const isOn = () => prefs.getBoolPref(PREF_ON, true);
   const level = () => Math.max(0, Math.min(100, prefs.getIntPref(PREF_VOL, 35))) / 100;
-  const rand = (a, b) => a + Math.random() * (b - a);
-  const pick = list => list[Math.floor(Math.random() * list.length)];
 
-  let ac = null, master = null, bus = null, verb = null, tick = null;
-  let playing = false, active = Services.focus.activeWindow === win, stopTimer = 0;
+  let active = Services.focus.activeWindow === win;
+  let ac = null, master = null, song = null, bar = 0, nextAt = 0;
+  let playing = false, stopTimer = 0;
   const timers = new Set();
-
-  function later(ms, fn) {
-    const id = win.setTimeout(() => { timers.delete(id); fn(); }, ms);
-    timers.add(id);
-  }
+  function later(ms, fn) { const id = win.setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); }
   function clearTimers() { for (const id of timers) win.clearTimeout(id); timers.clear(); }
 
-  /* ------------------------------ sound ------------------------------ */
-  function noise(sec) {
-    const len = Math.floor(ac.sampleRate * sec);
-    const buf = ac.createBuffer(1, len, ac.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    return buf;
-  }
-  function room(sec, decay) {
-    const len = Math.floor(ac.sampleRate * sec);
-    const buf = ac.createBuffer(2, len, ac.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = buf.getChannelData(c);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-    }
-    return buf;
-  }
-
+  // the song itself is in assets/song.js; here somebody turns the pages
   function build() {
     ac = new win.AudioContext();
     master = ac.createGain();
     master.gain.value = 0;
-    const comp = ac.createDynamicsCompressor();
-    comp.threshold.value = -18;
-    comp.ratio.value = 3;
-    master.connect(comp).connect(ac.destination);
-
-    verb = ac.createConvolver();
-    verb.buffer = room(4, 2.8);
-    const wet = ac.createGain();
-    wet.gain.value = 0.5;
-    verb.connect(wet).connect(master);
-
-    bus = ac.createGain();
-    bus.gain.value = 0.75;
-    bus.connect(master);
-    bus.connect(verb);
-
-    tick = noise(0.05);
-
-    // wind: looping noise through a slowly wandering band-pass
-    const wind = ac.createBufferSource();
-    wind.buffer = noise(4);
-    wind.loop = true;
-    const band = ac.createBiquadFilter();
-    band.type = "bandpass";
-    band.frequency.value = 520;
-    band.Q.value = 0.7;
-    const windGain = ac.createGain();
-    windGain.gain.value = 0.05;
-    const sweep = ac.createOscillator();
-    sweep.frequency.value = 0.07;
-    const sweepDepth = ac.createGain();
-    sweepDepth.gain.value = 260;
-    sweep.connect(sweepDepth).connect(band.frequency);
-    const gust = ac.createOscillator();
-    gust.frequency.value = 0.11;
-    const gustDepth = ac.createGain();
-    gustDepth.gain.value = 0.025;
-    gust.connect(gustDepth).connect(windGain.gain);
-    wind.connect(band).connect(windGain).connect(master);
-    windGain.connect(verb);
-    wind.start(); sweep.start(); gust.start();
-
-    // drone: D2, slightly detuned against itself, with A2 and D3 above
-    const droneFilter = ac.createBiquadFilter();
-    droneFilter.type = "lowpass";
-    droneFilter.frequency.value = 420;
-    const droneGain = ac.createGain();
-    droneGain.gain.value = 0.045;
-    droneFilter.connect(droneGain).connect(master);
-    droneGain.connect(verb);
-    for (const [freq, detune, amp] of [[73.42, -4, 1], [73.42, 5, 1], [110, 0, 0.6], [146.83, 3, 0.35]]) {
-      const o = ac.createOscillator();
-      o.type = "triangle";
-      o.frequency.value = freq;
-      o.detune.value = detune;
-      const g = ac.createGain();
-      g.gain.value = amp;
-      o.connect(g).connect(droneFilter);
-      o.start();
+    const limit = ac.createDynamicsCompressor();      // only catches the odd peak
+    limit.threshold.value = -5; limit.knee.value = 4; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.12;
+    master.connect(limit).connect(ac.destination);
+    const score = {};
+    Services.scriptloader.loadSubScriptWithOptions(themeURL + "assets/song.js", { target: score, ignoreCache: true });
+    song = score.createSong(ac, master);
+  }
+  function conduct() {
+    if (!playing) return;
+    while (nextAt < ac.currentTime + 1.5) {
+      nextAt = Math.max(nextAt, ac.currentTime + 0.1);
+      nextAt += song.bar(bar++, nextAt);
     }
-  }
-
-  // D in-scale (miyako-bushi), low to high
-  const SCALE = [196.00, 220.00, 293.66, 311.13, 392.00, 440.00, 466.16, 587.33, 622.25, 783.99, 880.00];
-
-  function pluck(freq, t, vel) {
-    const o = ac.createOscillator();
-    o.type = "triangle";
-    o.frequency.value = freq;
-    const o2 = ac.createOscillator();
-    o2.frequency.value = freq * 2.01;
-    const g2 = ac.createGain();
-    g2.gain.value = 0.3;
-    const tone = ac.createBiquadFilter();
-    tone.type = "lowpass";
-    tone.frequency.setValueAtTime(freq * 6, t);
-    tone.frequency.exponentialRampToValueAtTime(freq * 1.5, t + 1.2);
-    const env = ac.createGain();
-    env.gain.setValueAtTime(0.0001, t);
-    env.gain.exponentialRampToValueAtTime(vel, t + 0.008);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
-    o.connect(tone);
-    o2.connect(g2).connect(tone);
-    tone.connect(env).connect(bus);
-    o.start(t); o2.start(t);
-    o.stop(t + 2.8); o2.stop(t + 2.8);
-  }
-
-  function phrase() {
-    if (!playing) return;
-    const t = ac.currentTime + 0.05;
-    const r = Math.random();
-    if (r < 0.5) {
-      pluck(pick(SCALE), t, rand(0.08, 0.16));
-    } else if (r < 0.85) {
-      // a short run of three neighbouring notes, up or down
-      const start = Math.floor(rand(0, SCALE.length - 2));
-      const dir = Math.random() < 0.5 ? 1 : -1;
-      for (let k = 0; k < 3; k++) {
-        const idx = Math.max(0, Math.min(SCALE.length - 1, start + dir * k));
-        pluck(SCALE[idx], t + k * rand(0.18, 0.34), rand(0.06, 0.13));
-      }
-    } // otherwise: a breath of silence
-    later(rand(1800, 5200), phrase);
-  }
-
-  function crackle() {
-    if (!playing) return;
-    const t = ac.currentTime + 0.02;
-    const s = ac.createBufferSource();
-    s.buffer = tick;
-    const hp = ac.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.value = 2500;
-    const g = ac.createGain();
-    g.gain.setValueAtTime(rand(0.015, 0.04), t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + rand(0.01, 0.03));
-    s.connect(hp).connect(g).connect(master);
-    s.start(t);
-    later(Math.random() < 0.3 ? rand(40, 120) : rand(600, 2600), crackle);
-  }
-
-  function bell() {
-    if (!playing) return;
-    const t = ac.currentTime + 0.05;
-    const f = pick([110, 146.83]);
-    for (const [mul, amp, len] of [[1, 0.06, 7], [2.76, 0.025, 4], [5.4, 0.012, 2.5], [8.93, 0.006, 1.5]]) {
-      const o = ac.createOscillator();
-      o.frequency.value = f * mul;
-      const g = ac.createGain();
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(amp, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-      o.connect(g);
-      g.connect(verb);
-      g.connect(master);
-      o.start(t);
-      o.stop(t + len + 0.1);
-    }
-    later(rand(25000, 50000), bell);
+    later(400, conduct);
   }
 
   /* ---------------------------- the room ----------------------------- */
@@ -317,11 +164,9 @@
     playing = true;
     win.clearTimeout(stopTimer);
     ac.resume();
-    ramp(level() * 0.9, 2.5);
+    ramp(level(), 2.5);
     clearTimers();
-    later(500, phrase);
-    later(1500, crackle);
-    later(rand(4000, 9000), bell);
+    conduct();
   }
   function stop() {
     playing = false;
@@ -334,7 +179,7 @@
     const want = shouldPlay();
     if (want && !playing) start();
     else if (!want && playing) stop();
-    else if (playing) ramp(level() * 0.9, 0.4);
+    else if (playing) ramp(level(), 0.4);
     paintButton();
   }
   function update() {
@@ -347,7 +192,7 @@
   const btn = doc.createXULElement("toolbarbutton");
   btn.id = "relics-music-button";
   btn.className = "toolbarbutton-1 chromeclass-toolbar-additional";
-  btn.setAttribute("label", "Night music");
+  btn.setAttribute("label", "Lantern Night");
   btn.addEventListener("command", () => prefs.setBoolPref(PREF_ON, !isOn()));
   btn.addEventListener("wheel", e => {
     e.preventDefault();
@@ -368,7 +213,7 @@
       : "icons/music.svg";
     btn.setAttribute("image", themeURL + "assets/" + icon);
     btn.setAttribute("tooltiptext",
-      "Night music: " + (isOn() ? "on" : "off") + ", volume " + Math.round(level() * 100) + "%" +
+      "Lantern Night: " + (isOn() ? "on" : "off") + ", volume " + Math.round(level() * 100) + "%" +
       "\nPlays on every page. Click to " + (isOn() ? "mute" : "unmute") + ", scroll to change volume.");
   }
 

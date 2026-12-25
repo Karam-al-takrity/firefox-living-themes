@@ -17,6 +17,23 @@
 #theme-switcher-button > .toolbarbutton-menu-dropmarker,
 #theme-switcher-button > .toolbarbutton-text { display: none !important; }
 
+/* music in the background: lit when it keeps playing, dim when it pauses */
+#theme-background-music-button { margin-inline: 0 4px !important; align-self: center !important; }
+#theme-background-music-button > .toolbarbutton-icon {
+  display: block !important;
+  width: 16px !important;
+  height: 16px !important;
+  padding: 0 !important;
+  -moz-context-properties: fill !important;
+  fill: var(--toolbarbutton-icon-fill, currentColor) !important;
+  opacity: .6;
+  transition: opacity .25s, transform .3s cubic-bezier(.34, 1.56, .64, 1) !important;
+}
+#theme-background-music-button[on] > .toolbarbutton-icon { opacity: 1; }
+#theme-background-music-button:hover > .toolbarbutton-icon { opacity: 1; transform: scale(1.14); }
+#theme-background-music-button[muted] > .toolbarbutton-icon { opacity: .3; }
+#theme-background-music-button > .toolbarbutton-text { display: none !important; }
+
 #theme-switcher-popup .theme-switcher-header {
   font-size: .8em;
   letter-spacing: .14em;

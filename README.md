@@ -102,7 +102,7 @@ macOS and Linux should work but **haven't been tested**, and `install.ps1` is Wi
   **Shortcut:** Firefox opens a switch directly from an address like `about:config?filter=manga.active`. The name has to be exact, so a partial one like `.active` shows nothing. Make a bookmarks folder called **Themes** with one bookmark per theme pointing at its address, and each switch is one click away.
 - **Switch with the full edition and loader:** use the palette button next to ☰, or press **Ctrl+Alt+T**.
 - **Stop the animations:** search `about:config` for the theme's freeze switch, for example `nocturne.freeze`, and set it to true. With the loader, use **Freeze animations** in the palette menu.
-- **Music (full edition):** it plays only on the new tab page. Click the button at the end of the tab bar to mute it, and scroll on it to change the volume.
+- **Music (full edition):** it plays on every page. Click the note button at the end of the tab bar to mute it, and scroll on it to change the volume. The small window button beside it decides what happens when you leave Firefox: pause, or keep playing.
 - **Bookmark icons:** bookmarks-bar folders named `AI`, `Social`, `Piracy`, `Tetris`, `TFT`, `Chess`, `Linux` or `Other`, and a bookmark named `Freeze`, get custom icons. Change the names in each theme's CSS to suit your own.
 
 ## Good to know

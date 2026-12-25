@@ -11,8 +11,9 @@
    Prefs: relics.freeze                = true -> a still picture
           relics.newtab.objects.hidden = true -> plain dark new tab
 
-   "Night music": a quiet generative ambience that plays only while a new
-   tab is showing in the focused window. Nothing is downloaded and there
+   "Night music": a quiet generative ambience that plays on every page. When
+   Firefox isn't in focus it pauses, unless themes.music.background is true.
+   Nothing is downloaded and there
    are no audio files - everything is synthesised live with Web Audio:
      - koto-like plucks wandering over a Japanese in-scale (D Eb G A Bb)
      - a low, slowly beating drone
@@ -240,7 +241,7 @@
       Services.scriptloader.loadSubScriptWithOptions(themeURL + "assets/room.js", { target: lib, ignoreCache: true });
       room3d = lib.createRelics(pane, themeURL + "assets/");
       room3d.loaded.then(updateRoom, fail);
-      room3d.canvas.addEventListener("webglcontextlost", () => fail("WebGL context lost"));
+      room3d.canvas.addEventListener("webglcontextlost", () => { if (!win.closed) fail("WebGL context lost"); });
     } catch (e) { fail(e); }
   }
   function paint(now, still) {
@@ -293,10 +294,18 @@
     const uri = win.gBrowser.selectedBrowser && win.gBrowser.selectedBrowser.currentURI;
     return !!uri && NEWTAB.test(uri.spec);
   }
-  function shouldPlay() {
-    return isActive() && isOn() && level() > 0 && active &&
-      win.windowState !== win.STATE_MINIMIZED && onNewTab();
-  }
+  // music follows you to every page. One window plays for the whole browser, the one
+  // used last; away from Firefox it carries on only if the background button says so.
+  const PREF_BACKGROUND = "themes.music.background";
+  const mayPlay = () => Services.wm.getMostRecentWindow("navigator:browser") === win &&
+    (!!Services.focus.activeWindow || prefs.getBoolPref(PREF_BACKGROUND, false));
+  let musicTimer = 0;
+  const musicWatch = {
+    observe() { win.clearTimeout(musicTimer); musicTimer = win.setTimeout(updateMusic, 200); },   // let focus settle first
+  };
+  const MUSIC_TOPICS = ["theme-music-focus", "domwindowclosed"];
+  const tellWindows = () => Services.obs.notifyObservers(null, "theme-music-focus");
+  const shouldPlay = () => isActive() && isOn() && level() > 0 && mayPlay();
   function ramp(to, sec) {
     const t = ac.currentTime;
     master.gain.cancelScheduledValues(t);
@@ -321,13 +330,17 @@
     ramp(0, 1.2);
     stopTimer = win.setTimeout(() => { if (!playing && ac) ac.suspend(); }, 1500);
   }
-  function update() {
-    updateRoom();
+  function updateMusic() {
     const want = shouldPlay();
     if (want && !playing) start();
     else if (!want && playing) stop();
     else if (playing) ramp(level() * 0.9, 0.4);
     paintButton();
+  }
+  function update() {
+    updateRoom();
+    if (win === Services.focus.activeWindow || !isActive()) updateMusic();
+    else musicWatch.observe();
   }
 
   /* ----------------------------- button ------------------------------ */
@@ -356,7 +369,7 @@
     btn.setAttribute("image", themeURL + "assets/" + icon);
     btn.setAttribute("tooltiptext",
       "Night music: " + (isOn() ? "on" : "off") + ", volume " + Math.round(level() * 100) + "%" +
-      "\nPlays on the new tab page. Click to " + (isOn() ? "mute" : "unmute") + ", scroll to change volume.");
+      "\nPlays on every page. Click to " + (isOn() ? "mute" : "unmute") + ", scroll to change volume.");
   }
 
   /* ----------------------------- events ------------------------------ */
@@ -372,14 +385,19 @@
 
   win.gBrowser.tabContainer.addEventListener("TabSelect", update);
   win.gBrowser.addProgressListener(progress);
-  win.addEventListener("activate", () => { active = true; update(); });
-  win.addEventListener("deactivate", () => { active = false; update(); });
+  win.addEventListener("activate", () => { active = true; update(); tellWindows(); });
+  win.addEventListener("deactivate", () => { active = false; update(); tellWindows(); });
+  for (const topic of MUSIC_TOPICS) Services.obs.addObserver(musicWatch, topic);
+  prefs.addObserver(PREF_BACKGROUND, musicWatch);
   win.addEventListener("sizemodechange", update);
   win.addEventListener("resize", () => { if (room3d && !raf && showing()) paint(win.performance.now(), true); });
   const WATCHED = [PREF_ON, PREF_VOL, PREF_ACTIVE, PREF_FREEZE, PREF_HIDE];
   for (const p of WATCHED) prefs.addObserver(p, prefObserver);
   win.addEventListener("unload", () => {
     for (const p of WATCHED) prefs.removeObserver(p, prefObserver);
+    for (const topic of MUSIC_TOPICS) Services.obs.removeObserver(musicWatch, topic);
+    prefs.removeObserver(PREF_BACKGROUND, musicWatch);
+    win.clearTimeout(musicTimer);
     clearTimers();
     win.clearInterval(stillTimer);
     stopLoop();

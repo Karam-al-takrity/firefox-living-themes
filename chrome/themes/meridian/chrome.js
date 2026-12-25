@@ -6,7 +6,8 @@
    It lives inside the page area only, never takes clicks and never covers
    the toolbars, and it runs only while a new tab shows in the focused window.
 
-   Sound, new tab only and quiet: the clock's tick, and now and then a few
+   Sound, quiet and on every page (away from Firefox only if
+   themes.music.background is true): the clock's tick, and now and then a few
    notes of a music box. All synthesised, no audio files.
 
    Prefs: meridian.active (set by the switcher), meridian.freeze,
@@ -199,10 +200,28 @@
     btn.setAttribute("image", themeURL + "assets/icons/" + (muted ? "music-off.svg" : "music.svg"));
     btn.setAttribute("tooltiptext",
       "Tick and music box: " + (isOn() ? "on" : "off") + ", volume " + Math.round(level() * 100) + "%" +
-      "\nPlays on the new tab page. Click to " + (isOn() ? "mute" : "unmute") + ", scroll to change volume.");
+      "\nPlays on every page. Click to " + (isOn() ? "mute" : "unmute") + ", scroll to change volume.");
   }
 
   /* --------------------------------- state ---------------------------------- */
+  // music follows you to every page. One window plays for the whole browser, the one
+  // used last; away from Firefox it carries on only if the background button says so.
+  const PREF_BACKGROUND = "themes.music.background";
+  const mayPlay = () => Services.wm.getMostRecentWindow("navigator:browser") === win &&
+    (!!Services.focus.activeWindow || prefs.getBoolPref(PREF_BACKGROUND, false));
+  let musicTimer = 0;
+  const musicWatch = {
+    observe() { win.clearTimeout(musicTimer); musicTimer = win.setTimeout(updateMusic, 200); },   // let focus settle first
+  };
+  const MUSIC_TOPICS = ["theme-music-focus", "domwindowclosed"];
+  const tellWindows = () => Services.obs.notifyObservers(null, "theme-music-focus");
+  function updateMusic() {
+    const want = isActive() && isOn() && level() > 0 && mayPlay();
+    if (want && !playing) startMusic();
+    else if (!want && playing) stopMusic();
+    else if (playing) ramp(level(), 0.3);
+    paintButton();
+  }
   function update() {
     const show = showing();
     canvas.style.display = show ? "block" : "none";
@@ -222,11 +241,8 @@
     } else {
       stopLoop();
     }
-    const want = show && isOn() && level() > 0 && focused;
-    if (want && !playing) startMusic();
-    else if (!want && playing) stopMusic();
-    else if (playing) ramp(level(), 0.3);
-    paintButton();
+    if (win === Services.focus.activeWindow || !isActive()) updateMusic();
+    else musicWatch.observe();
   }
 
   /* --------------------------------- events --------------------------------- */
@@ -242,13 +258,18 @@
   const WATCHED = [PREF_ACTIVE, PREF_FREEZE, PREF_ON, PREF_VOL];
   win.gBrowser.tabContainer.addEventListener("TabSelect", update);
   win.gBrowser.addProgressListener(progress);
-  win.addEventListener("activate", () => { focused = true; update(); });
-  win.addEventListener("deactivate", () => { focused = false; update(); });
+  win.addEventListener("activate", () => { focused = true; update(); tellWindows(); });
+  win.addEventListener("deactivate", () => { focused = false; update(); tellWindows(); });
+  for (const topic of MUSIC_TOPICS) Services.obs.addObserver(musicWatch, topic);
+  prefs.addObserver(PREF_BACKGROUND, musicWatch);
   win.addEventListener("sizemodechange", update);
   win.addEventListener("resize", () => { if (clock && canvas.style.display !== "none" && !raf) paint(win.performance.now(), 1); });
   for (const p of WATCHED) prefs.addObserver(p, prefObserver);
   win.addEventListener("unload", () => {
     for (const p of WATCHED) prefs.removeObserver(p, prefObserver);
+    for (const topic of MUSIC_TOPICS) Services.obs.removeObserver(musicWatch, topic);
+    prefs.removeObserver(PREF_BACKGROUND, musicWatch);
+    win.clearTimeout(musicTimer);
     clearTimers();
     win.clearTimeout(tickTimer);
     win.clearInterval(frozenTimer);

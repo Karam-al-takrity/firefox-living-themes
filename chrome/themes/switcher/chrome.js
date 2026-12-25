@@ -12,6 +12,8 @@
      themselves and stay quiet while their theme is off.
    - Adds a palette button next to the menu button: pick a theme from the
      list, freeze its animations or mute its music.
+   - Adds a background button beside the music button: whether the music
+     carries on while Firefox isn't in focus (themes.music.background).
    - Ctrl+Alt+T cycles through the themes.
    ===================================================================== */
 "use strict";
@@ -81,6 +83,43 @@
     activate(names[(i + 1) % names.length]);
   }
 
+  // ---------------- music while Firefox isn't in focus ----------------
+  const PREF_BACKGROUND = "themes.music.background";
+  const inBackground = () => prefs.getBoolPref(PREF_BACKGROUND, false);
+  const toggleBackground = () => prefs.setBoolPref(PREF_BACKGROUND, !inBackground());
+  const musical = new Set(names.filter(n => {
+    const icon = dir.clone();
+    for (const part of [n, "assets", "icons", "music.svg"]) icon.append(part);
+    return icon.exists();
+  }));
+  const hasMusic = n => musical.has(n);
+
+  const away = doc.createXULElement("toolbarbutton");
+  away.id = "theme-background-music-button";
+  away.className = "toolbarbutton-1 chromeclass-toolbar-additional";
+  away.setAttribute("label", "Music in the background");
+  away.addEventListener("command", toggleBackground);
+  const musicButtons = doc.querySelectorAll('[id$="-music-button"]');
+  const strip = doc.getElementById("TabsToolbar-customization-target");
+  if (musicButtons.length) musicButtons[musicButtons.length - 1].after(away);
+  else if (strip) strip.after(away);
+
+  function paintAway() {
+    const now = current(), on = inBackground();
+    away.hidden = !hasMusic(now);
+    away.toggleAttribute("on", on);
+    away.toggleAttribute("muted", !prefs.getBoolPref(now + ".music", true));
+    away.setAttribute("image", BASE + "switcher/assets/" + (on ? "background-on.svg" : "background-off.svg"));
+    away.setAttribute("tooltiptext", on
+      ? "Music in the background: on\nIt keeps playing when you leave Firefox. Click to make it pause instead."
+      : "Music in the background: off\nIt pauses when you leave Firefox. Click to keep it playing.");
+  }
+  const awayWatch = { observe: paintAway };
+  const AWAY_PREFS = [PREF_BACKGROUND, ...names.flatMap(n => [n + ".active", n + ".music"])];
+  for (const p of AWAY_PREFS) prefs.addObserver(p, awayWatch);
+  win.addEventListener("unload", () => { for (const p of AWAY_PREFS) prefs.removeObserver(p, awayWatch); }, { once: true });
+  paintAway();
+
   // ---------------- the button and its menu ----------------
   const meta = {};
   const btn = doc.createXULElement("toolbarbutton");
@@ -126,11 +165,13 @@
     const freeze = item("Freeze animations", { type: "checkbox", class: "theme-switcher-option" });
     if (prefs.getBoolPref(now + ".freeze", false)) freeze.setAttribute("checked", "true");
     freeze.addEventListener("command", () => prefs.setBoolPref(now + ".freeze", !prefs.getBoolPref(now + ".freeze", false)));
-    const hasMusic = names.includes(now) && (() => { const js = dir.clone(); js.append(now); js.append("chrome.js"); return js.exists(); })();
-    if (hasMusic) {
+    if (hasMusic(now)) {
       const music = item("Music", { type: "checkbox", class: "theme-switcher-option" });
       if (prefs.getBoolPref(now + ".music", true)) music.setAttribute("checked", "true");
       music.addEventListener("command", () => prefs.setBoolPref(now + ".music", !prefs.getBoolPref(now + ".music", true)));
+      const away = item("Keep playing in the background", { type: "checkbox", class: "theme-switcher-option" });
+      if (inBackground()) away.setAttribute("checked", "true");
+      away.addEventListener("command", toggleBackground);
     }
   }
   popup.addEventListener("popupshowing", fill);

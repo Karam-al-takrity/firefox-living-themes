@@ -7,8 +7,8 @@
    toolbars, and it runs only while a new tab shows in the focused window.
    Moving the pointer wipes the glass; a press brings lightning.
 
-   "Rain radio": lo-fi night music that plays only while a new tab is
-   showing in the focused window. No audio files - all synthesised live:
+   "Rain radio": lo-fi night music that plays on every page. When Firefox
+   isn't in focus it pauses, unless themes.music.background is true. No audio files - all synthesised live:
      - soft electric-piano chords: Dm9 - Gm9 - C13 - Fmaj9, slowly strummed
      - a warm sine bass under each chord
      - now and then a single high note from F major pentatonic
@@ -243,6 +243,13 @@
     s.start(t); s.stop(t + 7);
   }
 
+  // no window to see the lightning in: now and then it thunders all the same
+  function storm() {
+    if (!playing) return;
+    if (!raf) thunder();
+    later(rand(50000, 110000), storm);
+  }
+
   /* ---------------------------- the window ---------------------------- */
   const PREF_FREEZE = "ame.freeze", PREF_HIDE = "ame.newtab.scene.hidden";
   const isFrozen = () => prefs.getBoolPref(PREF_FREEZE, false) || win.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -268,7 +275,7 @@
       Services.scriptloader.loadSubScriptWithOptions(themeURL + "assets/rain.js", { target: lib, ignoreCache: true });
       rain = lib.createAme(pane);
       rain.onFlash = wait => { if (playing) later(wait * 1000, thunder); };
-      rain.canvas.addEventListener("webglcontextlost", () => fail("WebGL context lost"));
+      rain.canvas.addEventListener("webglcontextlost", () => { if (!win.closed) fail("WebGL context lost"); });
     } catch (e) { fail(e); }
   }
   function paint(now, intro) {
@@ -322,9 +329,18 @@
     const uri = win.gBrowser.selectedBrowser && win.gBrowser.selectedBrowser.currentURI;
     return !!uri && NEWTAB.test(uri.spec);
   }
-  function shouldPlay() {
-    return isActive() && isOn() && level() > 0 && active && win.windowState !== win.STATE_MINIMIZED && onNewTab();
-  }
+  // music follows you to every page. One window plays for the whole browser, the one
+  // used last; away from Firefox it carries on only if the background button says so.
+  const PREF_BACKGROUND = "themes.music.background";
+  const mayPlay = () => Services.wm.getMostRecentWindow("navigator:browser") === win &&
+    (!!Services.focus.activeWindow || prefs.getBoolPref(PREF_BACKGROUND, false));
+  let musicTimer = 0;
+  const musicWatch = {
+    observe() { win.clearTimeout(musicTimer); musicTimer = win.setTimeout(updateMusic, 200); },   // let focus settle first
+  };
+  const MUSIC_TOPICS = ["theme-music-focus", "domwindowclosed"];
+  const tellWindows = () => Services.obs.notifyObservers(null, "theme-music-focus");
+  const shouldPlay = () => isActive() && isOn() && level() > 0 && mayPlay();
   function ramp(to, sec) {
     const t = ac.currentTime;
     master.gain.cancelScheduledValues(t);
@@ -341,6 +357,7 @@
     later(400, chord);
     later(900, drip);
     later(1200, crackle);
+    later(rand(15000, 30000), storm);
   }
   function stop() {
     playing = false;
@@ -349,13 +366,17 @@
     ramp(0, 1.2);
     stopTimer = win.setTimeout(() => { if (!playing && ac) ac.suspend(); }, 1500);
   }
-  function update() {
-    updateWindow();
+  function updateMusic() {
     const want = shouldPlay();
     if (want && !playing) start();
     else if (!want && playing) stop();
     else if (playing) ramp(level() * 0.9, 0.4);
     paintButton();
+  }
+  function update() {
+    updateWindow();
+    if (win === Services.focus.activeWindow || !isActive()) updateMusic();
+    else musicWatch.observe();
   }
 
   /* ----------------------------- button ------------------------------ */
@@ -384,7 +405,7 @@
     btn.setAttribute("image", themeURL + "assets/" + icon);
     btn.setAttribute("tooltiptext",
       "Rain radio: " + (isOn() ? "on" : "off") + ", volume " + Math.round(level() * 100) + "%" +
-      "\nPlays on the new tab page. Click to " + (isOn() ? "mute" : "unmute") + ", scroll to change volume.");
+      "\nPlays on every page. Click to " + (isOn() ? "mute" : "unmute") + ", scroll to change volume.");
   }
 
   /* ----------------------------- events ------------------------------ */
@@ -399,14 +420,19 @@
   const prefObserver = { observe() { update(); } };
   win.gBrowser.tabContainer.addEventListener("TabSelect", update);
   win.gBrowser.addProgressListener(progress);
-  win.addEventListener("activate", () => { active = true; update(); });
-  win.addEventListener("deactivate", () => { active = false; update(); });
+  win.addEventListener("activate", () => { active = true; update(); tellWindows(); });
+  win.addEventListener("deactivate", () => { active = false; update(); tellWindows(); });
+  for (const topic of MUSIC_TOPICS) Services.obs.addObserver(musicWatch, topic);
+  prefs.addObserver(PREF_BACKGROUND, musicWatch);
   win.addEventListener("sizemodechange", update);
   win.addEventListener("resize", () => { if (rain && !raf && showing()) paint(win.performance.now(), 1); });
   const WATCHED = [PREF_ON, PREF_VOL, PREF_ACTIVE, PREF_FREEZE, PREF_HIDE];
   for (const p of WATCHED) prefs.addObserver(p, prefObserver);
   win.addEventListener("unload", () => {
     for (const p of WATCHED) prefs.removeObserver(p, prefObserver);
+    for (const topic of MUSIC_TOPICS) Services.obs.removeObserver(musicWatch, topic);
+    prefs.removeObserver(PREF_BACKGROUND, musicWatch);
+    win.clearTimeout(musicTimer);
     clearTimers();
     win.clearInterval(stillTimer);
     stopLoop();

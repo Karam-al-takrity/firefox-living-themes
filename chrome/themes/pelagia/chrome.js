@@ -7,7 +7,8 @@
    toolbars, and it runs only while a new tab shows in the focused window.
    Moving the pointer over it stirs the water.
 
-   Sound, new tab only and quiet: the sea, the animal's slow beat, a few
+   Sound, quiet and on every page (away from Firefox only if
+   themes.music.background is true): the sea, the animal's slow beat, a few
    glassy notes, and now and then something large calling a long way off.
    All synthesised, no audio files.
 
@@ -163,6 +164,12 @@
     const t = ac.currentTime;
     for (const o of voice(62, t, 0.12, 1.3, 0.1, [[1, 1], [2, 0.18]], [master])) o.frequency.exponentialRampToValueAtTime(o.frequency.value * 0.72, t + 1);
   }
+  // away from the plate nobody sees it swim, so the beat keeps its own time
+  function pulse() {
+    if (!playing) return;
+    if (!raf) thump();
+    later(4000, pulse);   // sea.js beats every 4 s
+  }
   const SCALE = [62, 66, 69, 71, 73, 76, 78, 81, 85];
   let at = 4;
   function glass() {
@@ -198,6 +205,7 @@
     ac.resume();
     ramp(level(), 1.5);
     clearTimers();
+    later(1200, pulse);
     later(2500, glass);
     later(rand(9000, 20000), call);
   }
@@ -231,10 +239,28 @@
     btn.setAttribute("image", themeURL + "assets/icons/" + (muted ? "music-off.svg" : "music.svg"));
     btn.setAttribute("tooltiptext",
       "Deep-sea sound: " + (isOn() ? "on" : "off") + ", volume " + Math.round(level() * 100) + "%" +
-      "\nPlays on the new tab page. Click to " + (isOn() ? "mute" : "unmute") + ", scroll to change volume.");
+      "\nPlays on every page. Click to " + (isOn() ? "mute" : "unmute") + ", scroll to change volume.");
   }
 
   /* --------------------------------- state ---------------------------------- */
+  // music follows you to every page. One window plays for the whole browser, the one
+  // used last; away from Firefox it carries on only if the background button says so.
+  const PREF_BACKGROUND = "themes.music.background";
+  const mayPlay = () => Services.wm.getMostRecentWindow("navigator:browser") === win &&
+    (!!Services.focus.activeWindow || prefs.getBoolPref(PREF_BACKGROUND, false));
+  let musicTimer = 0;
+  const musicWatch = {
+    observe() { win.clearTimeout(musicTimer); musicTimer = win.setTimeout(updateMusic, 200); },   // let focus settle first
+  };
+  const MUSIC_TOPICS = ["theme-music-focus", "domwindowclosed"];
+  const tellWindows = () => Services.obs.notifyObservers(null, "theme-music-focus");
+  function updateMusic() {
+    const want = isActive() && isOn() && level() > 0 && mayPlay();
+    if (want && !playing) startMusic();
+    else if (!want && playing) stopMusic();
+    else if (playing) ramp(level(), 0.3);
+    paintButton();
+  }
   function update() {
     const show = showing();
     canvas.style.display = show ? "block" : "none";
@@ -254,11 +280,8 @@
     } else {
       stopLoop();
     }
-    const want = show && isOn() && level() > 0 && focused;
-    if (want && !playing) startMusic();
-    else if (!want && playing) stopMusic();
-    else if (playing) ramp(level(), 0.3);
-    paintButton();
+    if (win === Services.focus.activeWindow || !isActive()) updateMusic();
+    else musicWatch.observe();
   }
 
   /* --------------------------------- events --------------------------------- */
@@ -284,13 +307,18 @@
   const WATCHED = [PREF_ACTIVE, PREF_FREEZE, PREF_ON, PREF_VOL];
   win.gBrowser.tabContainer.addEventListener("TabSelect", update);
   win.gBrowser.addProgressListener(progress);
-  win.addEventListener("activate", () => { focused = true; update(); });
-  win.addEventListener("deactivate", () => { focused = false; update(); });
+  win.addEventListener("activate", () => { focused = true; update(); tellWindows(); });
+  win.addEventListener("deactivate", () => { focused = false; update(); tellWindows(); });
+  for (const topic of MUSIC_TOPICS) Services.obs.addObserver(musicWatch, topic);
+  prefs.addObserver(PREF_BACKGROUND, musicWatch);
   win.addEventListener("sizemodechange", update);
   win.addEventListener("resize", () => { if (sea && canvas.style.display !== "none" && !raf) paint(win.performance.now(), 1); });
   for (const p of WATCHED) prefs.addObserver(p, prefObserver);
   win.addEventListener("unload", () => {
     for (const p of WATCHED) prefs.removeObserver(p, prefObserver);
+    for (const topic of MUSIC_TOPICS) Services.obs.removeObserver(musicWatch, topic);
+    prefs.removeObserver(PREF_BACKGROUND, musicWatch);
+    win.clearTimeout(musicTimer);
     clearTimers();
     win.clearInterval(frozenTimer);
     stopLoop();

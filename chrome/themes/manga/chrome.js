@@ -50,7 +50,7 @@
       Services.scriptloader.loadSubScriptWithOptions(themeURL + "assets/page.js", { target: lib, ignoreCache: true });
       page = lib.createManga(pane, themeURL + "assets/", { blood: isPrivate });
       page.loaded.then(updatePage, fail);
-      page.canvas.addEventListener("webglcontextlost", () => fail("WebGL context lost"));
+      page.canvas.addEventListener("webglcontextlost", () => { if (!win.closed) fail("WebGL context lost"); });
     } catch (e) { fail(e); }
   }
   function paint(now, still) {

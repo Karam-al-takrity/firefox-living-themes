@@ -52,7 +52,7 @@
       Services.scriptloader.loadSubScriptWithOptions(themeURL + "ASSETS/sky.js", { target: lib, ignoreCache: true });
       page = lib.createNocturne(pane, themeURL + "ASSETS/", { coins: prefs.getIntPref(PREF_COINS, 0), onCoin: n => { if (!isPrivate) prefs.setIntPref(PREF_COINS, n); } });
       page.loaded.then(updatePage, fail);
-      page.canvas.addEventListener("webglcontextlost", () => fail("WebGL context lost"));
+      page.canvas.addEventListener("webglcontextlost", () => { if (!win.closed) fail("WebGL context lost"); });
     } catch (e) { fail(e); }
   }
   function paint(now, still) {
